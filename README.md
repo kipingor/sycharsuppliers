@@ -1,5 +1,7 @@
 # Sychar Water Billing System
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=github)](https://github.com/sponsors/kipingor)
+
 A modern web application for managing water usage, billing, payments, and customer statements for residential estates and water providers.
 
 ## ✨ Features
@@ -103,3 +105,11 @@ show corrected values.
 - Node.js & npm
 - MySQL or MariaDB
 - Redis (recommended)
+
+## Contributing & support
+
+Issues and pull requests are welcome. Sponsor: https://github.com/sponsors/kipingor
+
+## License
+
+MIT, see [LICENSE](LICENSE).
