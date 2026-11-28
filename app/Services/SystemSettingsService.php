@@ -14,8 +14,7 @@ class SystemSettingsService
         'mpesa' => ['consumer_key', 'consumer_secret', 'passkey', 'security_credential'],
     ];
 
-    public function all(): array'billing.generation.generation_day' => (int) ($general['billing_day'] ?? config('billing.generation.generation_day', 1)),
-'billing.generation.due_days'       => (int) ($general['due_days'] ?? config('billing.generation.due_days', 14)),
+    public function all(): array
 
     {
         return Cache::rememberForever(self::CACHE_KEY, fn () => SystemSetting::query()
@@ -60,8 +59,7 @@ class SystemSettingsService
 
         if ($mailer === 'smtp') {
             config(['mail.mailers.smtp' => array_replace(config('mail.mailers.smtp'), array_filter([
-                'transport' => 'smtp','billing.generation.generation_day' => (int) ($general['billing_day'] ?? config('billing.generation.generation_day', 1)),
-'billing.generation.due_days'       => (int) ($general['due_days'] ?? config('billing.generation.due_days', 14)),
+                'transport' => 'smtp',
 
                 'host' => $email['host'] ?? null,
                 'port' => isset($email['port']) ? (int) $email['port'] : null,
