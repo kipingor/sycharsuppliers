@@ -74,7 +74,7 @@ class BillingService
         try {
             // Create billing record
             $periodDate = Carbon::createFromFormat('Y-m', $billingPeriod);
-            $dueDate = now()->addDays(config('billing.generation.due_days', 14));
+            $dueDate = now()->addDays((int) config('billing.generation.due_days', 14));
 
             $billing = Billing::create([
                 'account_id' => $account->id,

@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * Bulk Meter Service
  * 
- * Handles operations specific to bulk meters including:
+ * Handles operations specific to bulk meters including:now()->addDays((int) config('billing.generation.due_days', 14));
+
  * - Distribution of bulk meter readings to sub-meters
  * - Allocation calculation based on percentages
  * - Coordinated bill generation for bulk meters
@@ -250,7 +251,7 @@ class BulkMeterService
             'total_amount' => 0, // Will be calculated by BillingService
             'status' => 'pending',
             'issued_at' => now(),
-            'due_date' => now()->addDays(config('billing.generation.due_days', 14)),
+            'due_date' => now()->addDays((int) config('billing.generation.due_days', 14)),
         ]);
 
         // Log audit
@@ -288,7 +289,7 @@ class BulkMeterService
             'total_amount' => $totalAmount,
             'status' => 'pending',
             'issued_at' => now(),
-            'due_date' => now()->addDays(config('billing.generation.due_days', 14)),
+            'due_date' => now()->addDays((int) config('billing.generation.due_days', 14)),
             'is_bulk_summary' => true,
         ]);
 

@@ -15,6 +15,7 @@ class SystemSettingsService
     ];
 
     public function all(): array
+
     {
         return Cache::rememberForever(self::CACHE_KEY, fn () => SystemSetting::query()
             ->get()
@@ -59,6 +60,7 @@ class SystemSettingsService
         if ($mailer === 'smtp') {
             config(['mail.mailers.smtp' => array_replace(config('mail.mailers.smtp'), array_filter([
                 'transport' => 'smtp',
+
                 'host' => $email['host'] ?? null,
                 'port' => isset($email['port']) ? (int) $email['port'] : null,
                 'username' => $email['username'] ?? null,
@@ -89,8 +91,8 @@ class SystemSettingsService
             'billing.company.paybill_number' => $mpesa['paybill_number'] ?? config('billing.company.paybill_number'),
             'billing.company.mpesa_account_number' => $mpesa['account_number'] ?? config('billing.company.mpesa_account_number'),
             'services.mpesa' => array_replace(config('services.mpesa', []), $mpesa),
-            'billing.generation.generation_day' => $general['billing_day'] ?? config('billing.generation.generation_day'),
-            'billing.generation.due_days' => $general['due_days'] ?? config('billing.generation.due_days'),
+            'billing.generation.generation_day' => (int) ($general['billing_day'] ?? config('billing.generation.generation_day', 1)),
+            'billing.generation.due_days'       => (int) ($general['due_days'] ?? config('billing.generation.due_days', 14)),
             'billing.generation.auto_generate' => $general['feature_flags']['auto_bill_generation'] ?? config('billing.generation.auto_generate'),
             'billing.late_fees.enabled' => $general['late_fee_enabled'] ?? config('billing.late_fees.enabled'),
             'billing.late_fees.percentage' => $general['late_fee_percentage'] ?? config('billing.late_fees.percentage'),

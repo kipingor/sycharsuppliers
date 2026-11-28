@@ -152,7 +152,7 @@ class BillingController extends Controller
 
             return redirect()->route('billings.show', $billing)
                 ->with('success', 'Bill generated successfully');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return back()->with('error', 'Bill generation failed: ' . $e->getMessage());
         }
     }
