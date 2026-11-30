@@ -12,11 +12,49 @@ use Illuminate\Support\Facades\Response;
 use Barryvdh\DomPDF\Facade\Pdf;
 use setasign\Fpdi\Fpdi;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
 class MeterController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return Meter::with(['resident', 'account'])->paginate(10);
+        $query = Meter::with(['resident', 'account', 'readings' => function ($q) {
+            $q->orderBy('reading_date', 'desc')->limit(1);
+        }]);
+
+        if ($request->filled('search')) {
+            $term = $request->search;
+            $query->where(function ($q) use ($term) {
+                $q->where('meter_number', 'like', "%{$term}%")
+                  ->orWhere('meter_name', 'like', "%{$term}%")
+                  ->orWhere('location', 'like', "%{$term}%")
+                  ->orWhereHas('resident', fn($rq) => $rq->where('name', 'like', "%{$term}%"))
+                  ->orWhereHas('account', fn($aq) => $aq->where('account_number', 'like', "%{$term}%"));
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        return response()->json($query->latest('id')->paginate($request->per_page ?? 15));
+    }
+
+    public function show(Meter $meter): JsonResponse
+    {
+        $meter->load([
+            'resident',
+            'account',
+            'readings' => function ($q) {
+                $q->orderBy('reading_date', 'desc')->limit(10);
+            }
+        ]);
+
+        return response()->json([
+            'data' => $meter,
+            'latest_reading' => $meter->readings->first(),
+        ]);
     }
 
     public function billPayments(Meter $meter): RedirectResponse

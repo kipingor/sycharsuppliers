@@ -45,7 +45,7 @@ return [
         'passkey' => env('MPESA_PASSKEY'),
         'environment' => env('MPESA_ENVIRONMENT', 'sandbox'),
         'shortcode' => env('MPESA_SHORTCODE'),
-        'callback_url' => env('MPESA_CALLBACK_URL'),
+        'callback_url' => env('MPESA_CALLBACK_URL', rtrim(env('APP_URL', 'https://sycharsuppliers.com'), '/').'/api/webhooks/mpesa'),
     ],
 
     'slack' => [

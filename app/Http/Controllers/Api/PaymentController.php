@@ -9,6 +9,8 @@ use App\Models\Payment;
 use App\Models\Account;
 use App\Services\Billing\PaymentReconciliationService;
 use App\Services\Billing\BalanceResolver;
+use App\Services\Payment\MobileStkPaymentService;
+use App\Models\Resident;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -27,7 +29,8 @@ class PaymentController extends Controller
     
     public function __construct(
         protected PaymentReconciliationService $reconciliationService,
-        protected BalanceResolver $balanceResolver
+        protected BalanceResolver $balanceResolver,
+        protected MobileStkPaymentService $mobileStkPaymentService
     ) {}
 
     /**
@@ -119,11 +122,10 @@ class PaymentController extends Controller
     {
         $payment = Payment::create($request->validated());
 
-        // Auto-reconcile if configured
         if (config('reconciliation.auto_reconcile', true)) {
             try {
                 $result = $this->reconciliationService->reconcilePayment($payment);
-                
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Payment created and reconciled successfully',
@@ -150,6 +152,39 @@ class PaymentController extends Controller
             'message' => 'Payment created successfully',
             'data' => new PaymentResource($payment->fresh(['account', 'allocations.billing'])),
         ], 201);
+    }
+
+    public function initiateMpesaStkPush(Request $request): JsonResponse
+    {
+        $this->authorize('create', Payment::class);
+        $validated = $request->validate([
+            'account_id' => 'required|integer|exists:accounts,id',
+            'amount' => 'required|integer|min:1|max:9999999',
+            'phone_number' => 'required|string|max:20',
+        ]);
+
+        $account = Account::with(['meters.resident'])
+            ->where('status', 'active')
+            ->findOrFail($validated['account_id']);
+        $resident = $account->meters->firstWhere('resident_id', '!=', null)?->resident;
+
+        if (!$resident instanceof Resident) {
+            return response()->json([
+                'message' => 'No resident is linked to this account for M-Pesa payment.',
+            ], 422);
+        }
+
+        $payment = $this->mobileStkPaymentService->initiate(
+            $resident,
+            $account,
+            $validated['phone_number'],
+            (float) $validated['amount']
+        );
+
+        return response()->json([
+            'message' => 'M-Pesa payment prompt requested. The payment remains pending until Safaricom confirms it.',
+            'data' => new PaymentResource($payment),
+        ], 202);
     }
 
     /**

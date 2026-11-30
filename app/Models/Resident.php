@@ -9,11 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Traits\HasBills;
 use App\Traits\HasPayments;
 use App\Traits\HasNotifications;
+use Laravel\Sanctum\HasApiTokens;
 
 class Resident extends Model
 {
     /** @use HasFactory<\Database\Factories\ResidentFactory> */
-    use HasFactory, HasBills, HasPayments, HasNotifications;
+    use HasApiTokens, HasFactory, HasBills, HasPayments, HasNotifications;
 
     protected $fillable = [
         'name',

@@ -5,6 +5,8 @@
         "build": "vite build",
         "build:ssr": "vite build && vite build --ssr",
         "dev": "vite",
+        "dev:mobile": "npm --prefix mobile run dev",
+        "build:mobile": "npm --prefix mobile run build",
         "format": "prettier --write resources/",
         "format:check": "prettier --check resources/",
         "lint": "eslint . --fix",

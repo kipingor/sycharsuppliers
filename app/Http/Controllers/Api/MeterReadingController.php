@@ -87,6 +87,49 @@ class MeterReadingController extends Controller
     }
 
     /**
+     * Store multiple meter readings (e.g. from offline mobile sync)
+     */
+    public function bulkStore(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'readings' => 'required|array|min:1',
+            'readings.*.meter_id' => 'required|integer|exists:meters,id',
+            'readings.*.reading_value' => 'required|numeric|min:0',
+            'readings.*.reading_date' => 'required|date',
+            'readings.*.reading_type' => 'nullable|in:actual,estimated,correction',
+            'readings.*.notes' => 'nullable|string|max:500',
+        ]);
+
+        try {
+            $userId = $request->user()?->id;
+            $readingsWithReader = array_map(function ($item) use ($userId) {
+                if ($userId && !isset($item['reader_id'])) {
+                    $item['reader_id'] = $userId;
+                }
+                return $item;
+            }, $validated['readings']);
+
+            $results = $this->meterReadingService->createBulkReadings(
+                $readingsWithReader,
+                ['source' => 'mobile_app_sync', 'user_id' => $userId]
+            );
+
+            return response()->json([
+                'message' => 'Sync processed successfully',
+                'synced_count' => count($results['created']),
+                'failed_count' => count($results['failed']),
+                'created' => MeterReadingResource::collection($results['created']),
+                'failed' => $results['failed'],
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Bulk sync failed',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Update the specified meter reading
      */
     public function update(Request $request, MeterReading $meterReading): JsonResponse
