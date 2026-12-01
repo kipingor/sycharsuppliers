@@ -66,7 +66,12 @@ type GeneralSettings = {
     feature_flags: { auto_bill_generation: boolean };
 };
 
+type MailboxRole = { id: number; name: string };
+type SharedMailbox = { id: number; email: string; role_id: number; role_name: string };
+
 type Props = {
+    mailboxes: SharedMailbox[];
+    roles: MailboxRole[];
     defaults: {
         email: Partial<MailSettings>;
         banking: { bank_accounts: BankAccount[] };
@@ -127,7 +132,64 @@ function FormSection({ title, description, children }: { title: string; descript
     );
 }
 
-export default function SystemSettings({ settings, defaults }: Props) {
+function SharedMailboxRow({
+    mailbox,
+    roles,
+    disabled,
+    onSave,
+    onDelete,
+}: {
+    mailbox: SharedMailbox;
+    roles: MailboxRole[];
+    disabled: boolean;
+    onSave: (id: number, values: { email: string; role_id: number }) => void;
+    onDelete: (id: number) => void;
+}) {
+    const [email, setEmail] = useState(mailbox.email);
+    const [roleId, setRoleId] = useState(String(mailbox.role_id));
+
+    return (
+        <form
+            className="grid gap-3 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
+            onSubmit={(event) => {
+                event.preventDefault();
+                onSave(mailbox.id, { email, role_id: Number(roleId) });
+            }}
+        >
+            <Input
+                type="email"
+                aria-label={`Mailbox address for ${mailbox.email}`}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+            />
+            <Label className="space-y-2">
+                <span className="sr-only">Assigned role</span>
+                <select
+                    className="bg-background h-10 w-full rounded-md border px-3 text-sm"
+                    aria-label={`Assigned role for ${mailbox.email}`}
+                    value={roleId}
+                    onChange={(event) => setRoleId(event.target.value)}
+                    required
+                >
+                    {roles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                            {role.name}
+                        </option>
+                    ))}
+                </select>
+            </Label>
+            <Button type="submit" variant="outline" disabled={disabled || roles.length === 0}>
+                Save
+            </Button>
+            <Button type="button" variant="outline" disabled={disabled} onClick={() => onDelete(mailbox.id)}>
+                Remove
+            </Button>
+        </form>
+    );
+}
+
+export default function SystemSettings({ settings, defaults, mailboxes, roles }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [activeSection, setActiveSection] = useState<Section>('Email');
     const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -197,6 +259,7 @@ export default function SystemSettings({ settings, defaults }: Props) {
     });
     const [testRecipient, setTestRecipient] = useState(auth.user.email);
     const [announcement, setAnnouncement] = useState({ title: '', body: '', priority_level: 'normal' });
+    const [mailboxDraft, setMailboxDraft] = useState({ email: '', role_id: '' });
 
     const submit = (event: FormEvent, group: string, data: Parameters<typeof router.put>[1]) => {
         event.preventDefault();
@@ -213,6 +276,41 @@ export default function SystemSettings({ settings, defaults }: Props) {
         router.post(url, data, {
             preserveScroll: true,
             onError: (errors) => toast.error(Object.values(errors)[0] || 'Connection test failed.'),
+            onFinish: () => setBusyAction(null),
+        });
+    };
+
+    const createMailbox = (event: FormEvent) => {
+        event.preventDefault();
+        setBusyAction('mailbox-create');
+        router.post(
+            route('settings.system.mailboxes.store'),
+            { ...mailboxDraft, role_id: Number(mailboxDraft.role_id) },
+            {
+                preserveScroll: true,
+                onSuccess: () => setMailboxDraft({ email: '', role_id: '' }),
+                onError: (errors) => toast.error(Object.values(errors)[0] || 'Unable to add shared mailbox.'),
+                onFinish: () => setBusyAction(null),
+            },
+        );
+    };
+
+    const updateMailbox = (id: number, values: { email: string; role_id: number }) => {
+        setBusyAction(`mailbox-${id}`);
+        router.patch(route('settings.system.mailboxes.update', id), values, {
+            preserveScroll: true,
+            onError: (errors) => toast.error(Object.values(errors)[0] || 'Unable to update shared mailbox.'),
+            onFinish: () => setBusyAction(null),
+        });
+    };
+
+    const deleteMailbox = (id: number) => {
+        if (!window.confirm('Remove this shared mailbox assignment?')) return;
+
+        setBusyAction(`mailbox-${id}`);
+        router.delete(route('settings.system.mailboxes.destroy', id), {
+            preserveScroll: true,
+            onError: (errors) => toast.error(Object.values(errors)[0] || 'Unable to remove shared mailbox.'),
             onFinish: () => setBusyAction(null),
         });
     };
@@ -254,100 +352,166 @@ export default function SystemSettings({ settings, defaults }: Props) {
                     </div>
 
                     {activeSection === 'Email' && (
-                        <form className="space-y-6" onSubmit={(event) => submit(event, 'email', mail)}>
-                            <FormSection
-                                title="Email delivery"
-                                description="Secrets are encrypted at rest and never sent back to this page. Leave a secret empty to keep its current value."
-                            >
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="mailer">Provider</Label>
-                                        <select
-                                            id="mailer"
-                                            className="bg-background h-10 w-full rounded-md border px-3 text-sm"
-                                            value={mail.mailer}
-                                            onChange={(event) => setMail({ ...mail, mailer: event.target.value as MailSettings['mailer'] })}
-                                        >
-                                            <option value="smtp">SMTP</option>
-                                            <option value="resend">Resend</option>
-                                            <option value="mailersend">MailerSend</option>
-                                        </select>
-                                    </div>
-                                    <Field
-                                        label="From address"
-                                        type="email"
-                                        value={mail.from_address}
-                                        onChange={(value) => setMail({ ...mail, from_address: value })}
-                                    />
-                                    <Field label="From name" value={mail.from_name} onChange={(value) => setMail({ ...mail, from_name: value })} />
-                                    {mail.mailer === 'smtp' ? (
-                                        <>
-                                            <Field label="SMTP host" value={mail.host} onChange={(value) => setMail({ ...mail, host: value })} />
-                                            <Field
-                                                label="SMTP port"
-                                                type="number"
-                                                value={mail.port}
-                                                onChange={(value) => setMail({ ...mail, port: value })}
-                                            />
-                                            <Field
-                                                label="SMTP username"
-                                                value={mail.username}
-                                                onChange={(value) => setMail({ ...mail, username: value })}
-                                            />
-                                            <Field
-                                                label={`SMTP password${mail.password_configured ? ' (configured)' : ''}`}
-                                                type="password"
-                                                value={mail.password}
-                                                placeholder={mail.password_configured ? 'Saved securely; leave empty to keep' : ''}
-                                                onChange={(value) => setMail({ ...mail, password: value })}
-                                            />
-                                            <div className="space-y-2">
-                                                <Label htmlFor="encryption">Encryption</Label>
-                                                <select
-                                                    id="encryption"
-                                                    className="bg-background h-10 w-full rounded-md border px-3 text-sm"
-                                                    value={mail.encryption}
-                                                    onChange={(event) => setMail({ ...mail, encryption: event.target.value })}
-                                                >
-                                                    <option value="tls">TLS</option>
-                                                    <option value="ssl">SSL</option>
-                                                    <option value="">None</option>
-                                                </select>
-                                            </div>
-                                        </>
-                                    ) : (
+                        <div className="space-y-6">
+                            <form className="space-y-6" onSubmit={(event) => submit(event, 'email', mail)}>
+                                <FormSection
+                                    title="Email delivery"
+                                    description="Secrets are encrypted at rest and never sent back to this page. Leave a secret empty to keep its current value."
+                                >
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="mailer">Provider</Label>
+                                            <select
+                                                id="mailer"
+                                                className="bg-background h-10 w-full rounded-md border px-3 text-sm"
+                                                value={mail.mailer}
+                                                onChange={(event) => setMail({ ...mail, mailer: event.target.value as MailSettings['mailer'] })}
+                                            >
+                                                <option value="smtp">SMTP</option>
+                                                <option value="resend">Resend</option>
+                                                <option value="mailersend">MailerSend</option>
+                                            </select>
+                                        </div>
                                         <Field
-                                            label={`API key${mail.api_key_configured ? ' (configured)' : ''}`}
-                                            type="password"
-                                            value={mail.api_key}
-                                            placeholder={mail.api_key_configured ? 'Saved securely; leave empty to keep' : ''}
-                                            onChange={(value) => setMail({ ...mail, api_key: value })}
+                                            label="From address"
+                                            type="email"
+                                            value={mail.from_address}
+                                            onChange={(value) => setMail({ ...mail, from_address: value })}
                                         />
-                                    )}
-                                </div>
-                            </FormSection>
-                            <FormSection title="Test delivery">
-                                <div className="flex flex-col gap-3 sm:flex-row">
+                                        <Field
+                                            label="From name"
+                                            value={mail.from_name}
+                                            onChange={(value) => setMail({ ...mail, from_name: value })}
+                                        />
+                                        {mail.mailer === 'smtp' ? (
+                                            <>
+                                                <Field label="SMTP host" value={mail.host} onChange={(value) => setMail({ ...mail, host: value })} />
+                                                <Field
+                                                    label="SMTP port"
+                                                    type="number"
+                                                    value={mail.port}
+                                                    onChange={(value) => setMail({ ...mail, port: value })}
+                                                />
+                                                <Field
+                                                    label="SMTP username"
+                                                    value={mail.username}
+                                                    onChange={(value) => setMail({ ...mail, username: value })}
+                                                />
+                                                <Field
+                                                    label={`SMTP password${mail.password_configured ? ' (configured)' : ''}`}
+                                                    type="password"
+                                                    value={mail.password}
+                                                    placeholder={mail.password_configured ? 'Saved securely; leave empty to keep' : ''}
+                                                    onChange={(value) => setMail({ ...mail, password: value })}
+                                                />
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="encryption">Encryption</Label>
+                                                    <select
+                                                        id="encryption"
+                                                        className="bg-background h-10 w-full rounded-md border px-3 text-sm"
+                                                        value={mail.encryption}
+                                                        onChange={(event) => setMail({ ...mail, encryption: event.target.value })}
+                                                    >
+                                                        <option value="tls">TLS</option>
+                                                        <option value="ssl">SSL</option>
+                                                        <option value="">None</option>
+                                                    </select>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <Field
+                                                label={`API key${mail.api_key_configured ? ' (configured)' : ''}`}
+                                                type="password"
+                                                value={mail.api_key}
+                                                placeholder={mail.api_key_configured ? 'Saved securely; leave empty to keep' : ''}
+                                                onChange={(value) => setMail({ ...mail, api_key: value })}
+                                            />
+                                        )}
+                                    </div>
+                                </FormSection>
+                                <FormSection title="Test delivery">
+                                    <div className="flex flex-col gap-3 sm:flex-row">
+                                        <Input
+                                            type="email"
+                                            aria-label="Test recipient"
+                                            value={testRecipient}
+                                            onChange={(event) => setTestRecipient(event.target.value)}
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={busyAction !== null}
+                                            onClick={() => runTest(route('settings.system.test-email'), { recipient: testRecipient }, 'email-test')}
+                                        >
+                                            {busyAction === 'email-test' ? 'Sending...' : 'Send test email'}
+                                        </Button>
+                                    </div>
+                                </FormSection>
+                                <Button type="submit" disabled={busyAction !== null}>
+                                    {busyAction === 'email' ? 'Saving...' : 'Save email settings'}
+                                </Button>
+                            </form>
+                            <FormSection
+                                title="Shared inboxes"
+                                description="Assign each shared email address to a role. Only users with that role and admins can access its inbox."
+                            >
+                                {!roles.some((role) => role.name === 'manager') && (
+                                    <p className="text-muted-foreground text-sm">
+                                        The manager role is not available. Create that role before assigning sales@sycharsuppliers.com to managers.
+                                    </p>
+                                )}
+                                {roles.length === 0 && <p className="text-muted-foreground text-sm">No assignable roles are available.</p>}
+                                <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={createMailbox}>
                                     <Input
                                         type="email"
-                                        aria-label="Test recipient"
-                                        value={testRecipient}
-                                        onChange={(event) => setTestRecipient(event.target.value)}
+                                        aria-label="New shared mailbox address"
+                                        placeholder="sales@sycharsuppliers.com"
+                                        value={mailboxDraft.email}
+                                        onChange={(event) => setMailboxDraft({ ...mailboxDraft, email: event.target.value })}
+                                        required
                                     />
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={busyAction !== null}
-                                        onClick={() => runTest(route('settings.system.test-email'), { recipient: testRecipient }, 'email-test')}
-                                    >
-                                        {busyAction === 'email-test' ? 'Sending...' : 'Send test email'}
+                                    <Label>
+                                        <span className="sr-only">Role for new shared mailbox</span>
+                                        <select
+                                            className="bg-background h-10 w-full rounded-md border px-3 text-sm"
+                                            aria-label="Role for new shared mailbox"
+                                            value={mailboxDraft.role_id}
+                                            onChange={(event) => setMailboxDraft({ ...mailboxDraft, role_id: event.target.value })}
+                                            required
+                                            disabled={roles.length === 0}
+                                        >
+                                            <option value="" disabled>
+                                                Select a role
+                                            </option>
+                                            {roles.map((role) => (
+                                                <option key={role.id} value={role.id}>
+                                                    {role.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </Label>
+                                    <Button type="submit" disabled={busyAction !== null || roles.length === 0}>
+                                        {busyAction === 'mailbox-create' ? 'Adding...' : 'Add mailbox'}
                                     </Button>
-                                </div>
+                                </form>
+                                {mailboxes.length === 0 ? (
+                                    <p className="text-muted-foreground text-sm">No shared inboxes configured.</p>
+                                ) : (
+                                    <div className="space-y-4">
+                                        {mailboxes.map((mailbox) => (
+                                            <SharedMailboxRow
+                                                key={`${mailbox.id}-${mailbox.email}-${mailbox.role_id}`}
+                                                mailbox={mailbox}
+                                                roles={roles}
+                                                disabled={busyAction !== null}
+                                                onSave={updateMailbox}
+                                                onDelete={deleteMailbox}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
                             </FormSection>
-                            <Button type="submit" disabled={busyAction !== null}>
-                                {busyAction === 'email' ? 'Saving...' : 'Save email settings'}
-                            </Button>
-                        </form>
+                        </div>
                     )}
 
                     {activeSection === 'Banking' && (

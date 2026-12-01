@@ -4,6 +4,7 @@ namespace Tests\Feature\Email;
 
 use App\Models\Account;
 use App\Models\EmailLog;
+use App\Models\SharedMailbox;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Resend\Contracts\Client as ResendClient;
@@ -74,6 +75,89 @@ class ResendWebhookTest extends TestCase
             'message_id' => 'inbound-123@example.test',
             'in_reply_to' => 'parent-456@example.test',
             'status' => EmailLog::STATUS_RECEIVED,
+        ]);
+
+        $this->withHeaders($this->signedHeaders($payload))
+            ->postJson('/api/webhooks/resend', $payload)
+            ->assertOk()
+            ->assertJson(['status' => 'duplicate']);
+
+        $this->assertDatabaseCount('email_logs', 1);
+    }
+
+    public function test_mapped_mailbox_is_selected_from_multiple_inbound_recipients(): void
+    {
+        config(['mail.shared_addresses' => []]);
+        $role = \Spatie\Permission\Models\Role::findOrCreate('manager', 'web');
+        SharedMailbox::create(['email' => 'sales@sycharsuppliers.com', 'role_id' => $role->id]);
+        $details = (object) [
+            'from' => 'Customer <customer@example.com>',
+            'to' => ['other@example.com', 'sales@sycharsuppliers.com'],
+            'subject' => 'Shared inbox request',
+            'text' => 'Please help.',
+            'message_id' => '<mapped-123@example.test>',
+            'headers' => [],
+            'attachments' => [],
+        ];
+        $this->app->instance(ResendClient::class, $this->fakeResendClient($details));
+        $payload = [
+            'type' => 'email.received',
+            'created_at' => now()->toIso8601String(),
+            'data' => ['email_id' => 'rx_mapped', 'to' => $details->to],
+        ];
+
+        $this->withHeaders($this->signedHeaders($payload))
+            ->postJson('/api/webhooks/resend', $payload)
+            ->assertOk();
+
+        $this->assertDatabaseHas('email_logs', [
+            'provider_id' => 'rx_mapped',
+            'recipient_email' => 'sales@sycharsuppliers.com',
+        ]);
+    }
+
+    public function test_invalid_signature_is_rejected_without_persisting_email(): void
+    {
+        $payload = [
+            'type' => 'email.received',
+            'created_at' => now()->toIso8601String(),
+            'data' => ['email_id' => 'rx_invalid', 'to' => ['sales@sycharsuppliers.com']],
+        ];
+
+        $this->withHeaders([
+            'svix-id' => 'msg_invalid',
+            'svix-timestamp' => (string) time(),
+            'svix-signature' => 'v1,invalid',
+        ])->postJson('/api/webhooks/resend', $payload)
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('email_logs', ['provider_id' => 'rx_invalid']);
+    }
+
+    public function test_received_event_payload_is_persisted_when_resend_detail_lookup_fails(): void
+    {
+        config(['mail.shared_addresses' => ['sales@sycharsuppliers.com']]);
+        $this->app->instance(ResendClient::class, $this->failingResendClient());
+        $payload = [
+            'type' => 'email.received',
+            'created_at' => now()->toIso8601String(),
+            'data' => [
+                'email_id' => 'rx_fallback',
+                'from' => 'Customer <customer@example.com>',
+                'to' => ['sales@sycharsuppliers.com'],
+                'subject' => 'Payload fallback',
+                'text' => 'Message body',
+            ],
+        ];
+
+        $this->withHeaders($this->signedHeaders($payload))
+            ->postJson('/api/webhooks/resend', $payload)
+            ->assertOk();
+
+        $this->assertDatabaseHas('email_logs', [
+            'provider_id' => 'rx_fallback',
+            'recipient_email' => 'sales@sycharsuppliers.com',
+            'subject' => 'Payload fallback',
         ]);
     }
 
@@ -224,6 +308,33 @@ class ResendWebhookTest extends TestCase
                             public function get(string $id): object
                             {
                                 return $this->details;
+                            }
+                        };
+                    }
+                };
+            }
+        };
+    }
+
+    private function failingResendClient(): ResendClient
+    {
+        return new class implements ResendClient
+        {
+            public object $emails;
+
+            public function __construct()
+            {
+                $this->emails = new class
+                {
+                    public object $receiving;
+
+                    public function __construct()
+                    {
+                        $this->receiving = new class
+                        {
+                            public function get(string $id): object
+                            {
+                                throw new \RuntimeException('Resend detail lookup failed.');
                             }
                         };
                     }

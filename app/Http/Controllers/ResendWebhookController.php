@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\EmailLog;
+use App\Models\SharedMailbox;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -439,7 +440,10 @@ class ResendWebhookController extends Controller
             $recipients
         )));
 
-        $shared = array_map('strtolower', config('mail.shared_addresses', []));
+        $shared = array_values(array_unique([
+            ...array_map('strtolower', config('mail.shared_addresses', [])),
+            ...SharedMailbox::query()->pluck('email')->map(fn ($email) => strtolower($email))->all(),
+        ]));
         $individual = User::whereNotNull('company_email')
             ->pluck('company_email')
             ->map(fn ($email) => strtolower($email))

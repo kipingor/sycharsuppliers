@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\SystemSettingsRequest;
+use App\Models\SharedMailbox;
 use App\Services\SystemSettingsService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Role;
 
 class SystemSettingsController extends Controller
 {
@@ -25,6 +27,20 @@ class SystemSettingsController extends Controller
 
         return Inertia::render('settings/system', [
             'settings' => $this->settings->publicGroups(),
+            'mailboxes' => SharedMailbox::query()
+                ->with('role:id,name')
+                ->orderBy('email')
+                ->get()
+                ->map(fn (SharedMailbox $mailbox) => [
+                    'id' => $mailbox->id,
+                    'email' => $mailbox->email,
+                    'role_id' => $mailbox->role_id,
+                    'role_name' => $mailbox->role->name,
+                ]),
+            'roles' => Role::query()
+                ->where('guard_name', 'web')
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'defaults' => [
                 'email' => [
                     'mailer' => config('mail.default'),

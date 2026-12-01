@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\EmailLog;
 use App\Services\Billing\AccountStatementGenerator;
+use App\Services\EmailInboxService;
 use App\Services\EmailService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ class EmailLogController extends Controller
     public function __construct(
         private EmailService $emailService,
         private AccountStatementGenerator $statementGenerator,
+        private EmailInboxService $emailInbox,
     ) {}
 
     // ─── Inbox / Sent list ─────────────────────────────────────────────────
@@ -33,24 +35,18 @@ class EmailLogController extends Controller
         abort_unless(in_array($tab, ['inbox', 'sent'], true), 422);
         $search    = $request->input('search', '');
         $accountId = $request->input('account_id');
+        $user = Auth::user();
+        $addresses = $this->emailInbox->allowedAddresses($user);
+        $mailbox = strtolower((string) $request->input('mailbox'));
+        abort_if($mailbox !== '' && !in_array($mailbox, $addresses, true), 403);
 
-        $query = $tab === 'inbox'
-            ? EmailLog::inbound()->with('account:id,name,account_number')
-            : EmailLog::outbound()->with('account:id,name,account_number');
+        $query = $this->emailInbox->visibleEmails($user, $tab)->with([
+            'account:id,name,account_number',
+            'readReceipts' => fn ($receipts) => $receipts->where('user_id', $user->id),
+        ]);
 
-        if (!Auth::user()->hasRole('admin')) {
-            $userAddress = strtolower((string) Auth::user()->company_email);
-            $sharedAddresses = array_map('strtolower', config('mail.shared_addresses', []));
-            $visibleAddresses = array_values(array_filter([$userAddress, ...$sharedAddresses]));
-
-            if ($tab === 'inbox') {
-                $query->whereIn('recipient_email', $visibleAddresses);
-            } else {
-                $query->where(function ($sent) use ($visibleAddresses) {
-                    $sent->where('sender_user_id', Auth::id())
-                        ->orWhereIn('from_email', $visibleAddresses);
-                });
-            }
+        if ($mailbox !== '') {
+            $query->where($tab === 'inbox' ? 'recipient_email' : 'from_email', $mailbox);
         }
 
         if ($search) {
@@ -65,15 +61,12 @@ class EmailLogController extends Controller
             $query->where('account_id', $accountId);
         }
 
-        $emails      = $query->latest()->paginate(25)->withQueryString();
-        $unreadQuery = EmailLog::unread()->inbound();
-        if (!Auth::user()->hasRole('admin')) {
-            $unreadQuery->whereIn('recipient_email', array_values(array_filter([
-                strtolower((string) Auth::user()->company_email),
-                ...array_map('strtolower', config('mail.shared_addresses', [])),
-            ])));
-        }
-        $unreadCount = $unreadQuery->count();
+        $emails = $query->latest()->paginate(25)->withQueryString();
+        $emails->getCollection()->each(fn (EmailLog $email) => $email->setAttribute(
+            'is_read',
+            $this->emailInbox->isReadBy($user, $email),
+        ));
+        $unreadCount = $this->emailInbox->unreadCount($user);
 
         $accounts = Account::whereHas('emailLogs')
             ->select('id', 'name', 'account_number')
@@ -84,7 +77,13 @@ class EmailLogController extends Controller
             'emails'      => $emails,
             'unreadCount' => $unreadCount,
             'accounts'    => $accounts,
-            'filters'     => $request->only(['tab', 'search', 'account_id']),
+            'mailboxes'   => collect($addresses)->map(fn (string $address) => [
+                'email' => $address,
+                'role_name' => in_array($address, array_map('strtolower', config('mail.shared_addresses', [])), true)
+                    ? 'Shared'
+                    : ($address === strtolower((string) $user->company_email) ? 'Personal' : 'Shared'),
+            ])->values(),
+            'filters'     => $request->only(['tab', 'search', 'account_id', 'mailbox']),
             'can'         => [
                 'compose' => Auth::user()->can('create', EmailLog::class),
             ],
@@ -98,8 +97,9 @@ class EmailLogController extends Controller
         $this->authorize('view', $emailLog);
 
         if ($emailLog->isInbound()) {
-            $emailLog->markAsRead();
+            $this->emailInbox->markRead(Auth::user(), $emailLog);
         }
+        $emailLog->setAttribute('is_read', $this->emailInbox->isReadBy(Auth::user(), $emailLog));
 
         $emailLog->load('account:id,name,account_number,email,phone');
         $root = $emailLog->conversationRoot();
@@ -121,6 +121,7 @@ class EmailLogController extends Controller
             'message_id'      => $e->message_id,
             'created_at'      => $e->created_at,
             'read_at'         => $e->read_at,
+            'is_read'         => $this->emailInbox->isReadBy(Auth::user(), $e),
             'sender_user_id'  => $e->sender_user_id,
         ]);
 
@@ -440,7 +441,7 @@ class EmailLogController extends Controller
     public function markRead(EmailLog $emailLog): RedirectResponse
     {
         $this->authorize('update', $emailLog);
-        $emailLog->markAsRead();
+        $this->emailInbox->markRead(Auth::user(), $emailLog);
         return back()->with('success', 'Marked as read.');
     }
 
@@ -466,8 +467,14 @@ class EmailLogController extends Controller
             ];
         }
 
-        foreach (config('mail.shared_addresses', []) as $address) {
-            $address = strtolower($address);
+        $sharedAddresses = $this->emailInbox->accessibleMailboxes($user)->pluck('email')->all();
+        if ($user->hasRole('admin')) {
+            $sharedAddresses = [
+                ...$sharedAddresses,
+                ...array_map('strtolower', config('mail.shared_addresses', [])),
+            ];
+        }
+        foreach (array_unique($sharedAddresses) as $address) {
             $addresses[] = ['email' => $address, 'label' => $address . ' (shared)'];
         }
 
@@ -485,9 +492,6 @@ class EmailLogController extends Controller
 
     private function isSharedConversation(EmailLog $emailLog): bool
     {
-        $sharedAddresses = array_map('strtolower', config('mail.shared_addresses', []));
-
-        return in_array(strtolower((string) $emailLog->recipient_email), $sharedAddresses, true)
-            || in_array(strtolower((string) $emailLog->from_email), $sharedAddresses, true);
+        return $this->emailInbox->isShared($emailLog);
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SharedMailboxController;
 use App\Http\Controllers\Settings\SystemSettingsController;
 use App\Http\Controllers\Settings\UserController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,9 @@ Route::middleware('auth')->group(function () {
     Route::put('settings/system/{group}', [SystemSettingsController::class, 'update'])->name('settings.system.update');
     Route::post('settings/system/test-email', [SystemSettingsController::class, 'testEmail'])->name('settings.system.test-email');
     Route::post('settings/system/test-mpesa', [SystemSettingsController::class, 'testMpesa'])->name('settings.system.test-mpesa');
+    Route::post('settings/system/mailboxes', [SharedMailboxController::class, 'store'])->name('settings.system.mailboxes.store');
+    Route::patch('settings/system/mailboxes/{sharedMailbox}', [SharedMailboxController::class, 'update'])->name('settings.system.mailboxes.update');
+    Route::delete('settings/system/mailboxes/{sharedMailbox}', [SharedMailboxController::class, 'destroy'])->name('settings.system.mailboxes.destroy');
 
     Route::prefix('communications')->name('communications.')->group(function () {
         Route::get('/summary', [\App\Http\Controllers\CommunicationController::class, 'summary'])->name('summary');
