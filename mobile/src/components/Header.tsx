@@ -31,7 +31,10 @@ export const Header: React.FC<HeaderProps> = ({
       case 'admin':
         return 'Admin';
       case 'field_agent':
+      case 'field_officer':
         return 'Field Officer';
+      case 'accountant':
+        return 'Accounts';
       case 'manager':
         return 'Manager';
       case 'sales':
@@ -48,7 +51,10 @@ export const Header: React.FC<HeaderProps> = ({
       case 'admin':
         return 'border-cyan-500/40 text-cyan-400 bg-cyan-950/40';
       case 'field_agent':
+      case 'field_officer':
         return 'border-amber-500/40 text-amber-400 bg-amber-950/40';
+      case 'accountant':
+        return 'border-emerald-500/40 text-emerald-400 bg-emerald-950/40';
       case 'sales':
         return 'border-emerald-500/40 text-emerald-400 bg-emerald-950/40';
       case 'customer':

@@ -91,6 +91,8 @@ class MeterReadingController extends Controller
      */
     public function bulkStore(Request $request): JsonResponse
     {
+        abort_unless($request->user()->can('create', MeterReading::class), 403);
+
         $validated = $request->validate([
             'readings' => 'required|array|min:1',
             'readings.*.meter_id' => 'required|integer|exists:meters,id',

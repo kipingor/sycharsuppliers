@@ -112,7 +112,6 @@ class ApiService {
       device_name: 'sychar-mobile-app',
     });
     storage.setToken(data.token);
-    storage.setUser(data.user);
     return data;
   }
 

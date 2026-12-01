@@ -33,8 +33,13 @@ export const QuickRoleSwitcher: React.FC<QuickRoleSwitcherProps> = ({ isOpen, on
         </p>
         <button
           onClick={async () => {
-            await logout();
-            onClose();
+            try {
+              await logout();
+            } catch {
+              alert('You have been signed out on this device, but the server could not revoke the session.');
+            } finally {
+              onClose();
+            }
           }}
           className="w-full mt-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center space-x-2"
         >

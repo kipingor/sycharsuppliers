@@ -87,25 +87,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           </div>
         </div>
 
-        {/* Resident Hero Consumption or Estate Reservoir Meter */}
-        {activeRole === 'customer' && (
-          <div className="mt-4 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 relative z-10">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span>My Water Meter (Villa 14)</span>
-              <span className="text-[10px] font-bold text-emerald-400 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                ACTIVE
-              </span>
-            </div>
-            <div className="flex items-baseline space-x-2">
-              <span className="text-3xl font-black text-white font-mono tracking-tight">342.5</span>
-              <span className="text-sm font-bold text-cyan-400 font-mono">m³</span>
-            </div>
-            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">
-              <span>This Cycle: +18.2 m³</span>
-              <span className="text-emerald-400 font-semibold">Bill Paid (Zero Balance)</span>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Primary Action Buttons */}

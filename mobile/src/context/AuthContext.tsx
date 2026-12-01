@@ -25,7 +25,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState<string | null>(storage.getToken());
   const [activeRole, setActiveRole] = useState<RoleType>(
-    storage.getActiveRole() === 'customer' ? 'customer' : 'field_agent'
+    storage.getActiveRole() === 'customer' ? 'customer' : 'field_officer'
   );
   const [user, setUser] = useState<User | null>(
     storage.getToken() && storage.getActiveRole() !== 'customer' ? storage.getUser() : null
@@ -41,15 +41,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginStaff = async (email: string, password: string) => {
     const data = await api.login(email, password);
-    const allowedRoles: RoleType[] = ['admin', 'manager', 'field_agent', 'sales'];
+    const allowedRoles: RoleType[] = [
+      'admin',
+      'accountant',
+      'field_agent',
+      'field_officer',
+      'manager',
+      'sales',
+    ];
     const roles = data.user.roles.filter(
       (role): role is RoleType => allowedRoles.includes(role as RoleType)
     );
     setToken(data.token);
-    setUser({ ...data.user, roles });
+    const staffUser = { ...data.user, roles };
+    setUser(staffUser);
+    storage.setUser(staffUser);
     setCustomer(null);
 
-    const finalRole = roles[0] || 'field_agent';
+    const finalRole = roles[0] || 'field_officer';
     setActiveRole(finalRole);
     storage.setActiveRole(finalRole);
   };
@@ -87,7 +96,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(null);
       setUser(null);
       setCustomer(null);
-      setActiveRole('field_agent');
+      setActiveRole('field_officer');
       storage.setActiveRole('');
     }
   };

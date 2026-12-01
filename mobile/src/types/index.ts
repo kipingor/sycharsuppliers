@@ -1,4 +1,11 @@
-export type RoleType = 'admin' | 'manager' | 'field_agent' | 'sales' | 'customer';
+export type RoleType =
+  | 'admin'
+  | 'accountant'
+  | 'field_agent'
+  | 'field_officer'
+  | 'manager'
+  | 'sales'
+  | 'customer';
 
 export interface User {
   id: number;

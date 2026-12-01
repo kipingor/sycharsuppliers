@@ -11,7 +11,13 @@ class EnsureMobileCustomer
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user() instanceof Resident, 403);
+        $resident = $request->user();
+        $token = $resident?->currentAccessToken();
+
+        abort_unless(
+            $resident instanceof Resident && $token && $token->can('customer'),
+            403
+        );
 
         return $next($request);
     }

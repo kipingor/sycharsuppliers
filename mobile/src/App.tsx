@@ -117,8 +117,12 @@ export const App: React.FC = () => {
             setIsReceiptOpen(true);
           }}
           onOpenEditProfile={() => setIsCustomerProfileModalOpen(true)}
-          onLogout={() => {
-            logout();
+          onLogout={async () => {
+            try {
+              await logout();
+            } catch {
+              alert('You have been signed out on this device, but the server could not revoke the session.');
+            }
             setShowAuthScreen(true);
           }}
         />
