@@ -7,13 +7,14 @@ use App\Models\Meter;
 use App\Models\MeterReading;
 use App\Services\Billing\BillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class GenerateAccountBillingTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function it_generates_one_billing_per_account()
     {
         $account = Account::factory()->create();
@@ -37,7 +38,7 @@ class GenerateAccountBillingTest extends TestCase
         $this->assertEquals($account->id, $billing->account_id);
     }
 
-    /** @test */
+    #[Test]
     public function it_aggregates_multiple_meters_into_billing_details()
     {
         $account = Account::factory()->create();
@@ -63,7 +64,7 @@ class GenerateAccountBillingTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function billing_total_equals_sum_of_billing_details()
     {
         $account = Account::factory()->create();

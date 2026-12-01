@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use OwenIt\Auditing\Models\Audit;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 use Illuminate\Support\Facades\DB;
 
@@ -85,7 +86,7 @@ class AuditServiceMeterReadingTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_meter_reading_creation()
     {
         $reading = $this->meterReadingService->createReading([
@@ -110,7 +111,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertEquals('meter_reading', $newValues['action_type']);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_meter_reading_update()
     {
         $reading = MeterReading::factory()->create([
@@ -137,7 +138,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertEquals('Updated reading notes', $newValues['new_values']['notes']);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_meter_reading_deletion()
     {
         $reading = MeterReading::factory()->create([
@@ -161,7 +162,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertEquals(50, $newValues['deleted_reading_data']['reading_value']);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_monotonic_violation()
     {
         // Create previous reading
@@ -195,7 +196,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertEquals(25, $newValues['violation_amount']); // 50 - 25
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_duplicate_prevention()
     {
         // Create existing reading for current month
@@ -228,7 +229,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertArrayHasKey('existing_reading_date', $newValues);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_update_prevention_for_billed_reading()
     {
         $reading = MeterReading::factory()->create([
@@ -260,7 +261,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertArrayHasKey('attempted_changes', $newValues);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_delete_prevention_for_billed_reading()
     {
         $reading = MeterReading::factory()->create([
@@ -289,7 +290,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertEquals('reading_already_billed', $newValues['reason']);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_bulk_meter_reading_creation()
     {
         $readingsData = [
@@ -340,7 +341,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertCount(3, $individualAudits);
     }
 
-    /** @test */
+    #[Test]
     public function it_logs_validation_failures_in_bulk_operations()
     {
         // Create a reading first
@@ -382,7 +383,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertTrue($newValues['bulk_operation']);
     }
 
-    /** @test */
+    #[Test]
     public function it_retrieves_meter_audit_trail_including_readings()
     {
         // Create readings
@@ -414,7 +415,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertTrue($entityTypes->contains(MeterReading::class));
     }
 
-    /** @test */
+    #[Test]
     public function it_retrieves_account_audit_trail_including_meter_readings()
     {
         $accountId = $this->meter->account_id;
@@ -438,7 +439,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertGreaterThan(0, $readingAudits->count());
     }
 
-    /** @test */
+    #[Test]
     public function it_calculates_meter_reading_statistics()
     {
         // Create multiple readings
@@ -465,7 +466,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertEquals(1, $stats['unique_meters_affected']);
     }
 
-    /** @test */
+    #[Test]
     public function it_retrieves_validation_failures()
     {
         // Create a reading
@@ -505,7 +506,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertTrue($events->contains('monotonic_violation'));
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_audit_logging_when_disabled()
     {
         Config::set('audit.enabled', false);
@@ -525,7 +526,7 @@ class AuditServiceMeterReadingTest extends TestCase
         $this->assertNull($audit);
     }
 
-    /** @test */
+    #[Test]
     public function it_includes_consumption_in_audit_context()
     {
         // Create previous reading

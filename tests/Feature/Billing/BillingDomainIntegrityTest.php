@@ -8,6 +8,7 @@ use App\Models\MeterReading;
 use App\Services\Billing\BillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ class BillingDomainIntegrityTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function meter_reading_validation_prevents_negative_consumption()
     {
         $account = Account::factory()->create();
@@ -45,7 +46,7 @@ class BillingDomainIntegrityTest extends TestCase
         ])->validate();
     }
 
-    /** @test */
+    #[Test]
     public function meter_reading_getConsumption_returns_zero_not_negative()
     {
         $account = Account::factory()->create();
@@ -72,7 +73,7 @@ class BillingDomainIntegrityTest extends TestCase
         $this->assertGreaterThanOrEqual(0, $consumption);
     }
 
-    /** @test */
+    #[Test]
     public function billing_service_ensures_non_negative_consumption()
     {
         $account = Account::factory()->create();
@@ -101,7 +102,7 @@ class BillingDomainIntegrityTest extends TestCase
         $this->assertEquals(250, $detail->units); // 750 - 500
     }
 
-    /** @test */
+    #[Test]
     public function sequential_readings_are_enforced_by_validation()
     {
         $account = Account::factory()->create();
@@ -137,7 +138,7 @@ class BillingDomainIntegrityTest extends TestCase
         $request->validate();
     }
 
-    /** @test */
+    #[Test]
     public function consumption_calculation_uses_correct_reading_sequence()
     {
         $account = Account::factory()->create();
@@ -170,7 +171,7 @@ class BillingDomainIntegrityTest extends TestCase
         $this->assertEquals(150, $consumption); // 350 - 200, not 350 - 100
     }
 
-    /** @test */
+    #[Test]
     public function billing_uses_latest_reading_for_period()
     {
         $account = Account::factory()->create();
@@ -214,7 +215,7 @@ class BillingDomainIntegrityTest extends TestCase
         $this->assertEquals(200, $detail->units); // 250 - 50
     }
 
-    /** @test */
+    #[Test]
     public function billing_units_match_consumption_calculation()
     {
         $account = Account::factory()->create();

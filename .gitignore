@@ -26,3 +26,5 @@ yarn-error.log
 /.zed
 docs/superpowers/plans/2026-12-01-per-source-reading-radius.md
 docs/superpowers/specs/2026-12-01-per-source-reading-radius-design.md
+docs/superpowers/specs/2026-12-01-laravel-13-composer-cleanup-design.md
+docs/superpowers/plans/2026-12-01-laravel-13-composer-cleanup.md
