@@ -12,6 +12,7 @@ use App\Services\Billing\StatementGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -31,7 +32,7 @@ class BillingToStatementFlowTest extends TestCase
         $this->statementGenerator = app(StatementGenerator::class);
     }
 
-    /** @test */
+    #[Test]
     public function billing_generation_dispatches_bill_generated_event()
     {
         Event::fake();
@@ -61,7 +62,7 @@ class BillingToStatementFlowTest extends TestCase
         });
     }
 
-    /** @test */
+    #[Test]
     public function billing_has_required_fields_for_statement_generation()
     {
         $account = Account::factory()->create(['email' => 'test@example.com']);
@@ -94,7 +95,7 @@ class BillingToStatementFlowTest extends TestCase
         $this->assertGreaterThan(0, $billing->details()->count());
     }
 
-    /** @test */
+    #[Test]
     public function billing_details_contain_required_information_for_statement()
     {
         $account = Account::factory()->create();
@@ -126,7 +127,7 @@ class BillingToStatementFlowTest extends TestCase
         $this->assertGreaterThanOrEqual(0, $detail->amount);
     }
 
-    /** @test */
+    #[Test]
     public function billing_total_matches_sum_of_details_for_statement()
     {
         $account = Account::factory()->create();
@@ -158,7 +159,7 @@ class BillingToStatementFlowTest extends TestCase
         $this->assertEqualsWithDelta($billing->total_amount, $sumOfDetails, 0.01);
     }
 
-    /** @test */
+    #[Test]
     public function billing_can_be_retrieved_for_statement_generation()
     {
         $account = Account::factory()->create();

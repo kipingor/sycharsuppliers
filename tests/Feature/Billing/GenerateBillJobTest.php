@@ -7,13 +7,14 @@ use App\Models\Account;
 use App\Models\Meter;
 use App\Models\MeterReading;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class GenerateBillJobTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function job_generates_billing_for_account()
     {
         $account = Account::factory()->create();

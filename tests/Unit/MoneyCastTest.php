@@ -2,6 +2,8 @@
 
 namespace Tests\Unit;
 
+use App\Casts\MoneyCast;
+use Illuminate\Database\Eloquent\Model;
 use PHPUnit\Framework\TestCase;
 
 class MoneyCastTest extends TestCase
@@ -11,7 +13,9 @@ class MoneyCastTest extends TestCase
      */
     public function test_set_keeps_cents(): void
     {
-        $cast = new \App\Casts\MoneyCast();
-        $this->assertSame(123.46, $cast->set(new \App\Models\Billing(), 'total_amount', 123.457, []));
+        $cast = new MoneyCast;
+        $model = new class extends Model {};
+
+        $this->assertSame(123.46, $cast->set($model, 'total_amount', 123.457, []));
     }
 }

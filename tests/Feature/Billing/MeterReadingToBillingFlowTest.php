@@ -8,6 +8,7 @@ use App\Models\Meter;
 use App\Models\MeterReading;
 use App\Services\Billing\BillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ class MeterReadingToBillingFlowTest extends TestCase
         $this->billingService = app(BillingService::class);
     }
 
-    /** @test */
+    #[Test]
     public function it_creates_billing_from_sequential_meter_readings()
     {
         $account = Account::factory()->create();
@@ -60,7 +61,7 @@ class MeterReadingToBillingFlowTest extends TestCase
         $this->assertEquals(50, $detail->units); // 1050 - 1000 = 50
     }
 
-    /** @test */
+    #[Test]
     public function it_calculates_consumption_correctly_from_sequential_readings()
     {
         $account = Account::factory()->create();
@@ -87,7 +88,7 @@ class MeterReadingToBillingFlowTest extends TestCase
         $this->assertEquals(250, $detail->units); // 750 - 500 = 250
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_multiple_meters_in_billing_generation()
     {
         $account = Account::factory()->create();
@@ -135,7 +136,7 @@ class MeterReadingToBillingFlowTest extends TestCase
         $this->assertEquals(80, $units2);  // 280 - 200
     }
 
-    /** @test */
+    #[Test]
     public function it_ensures_consumption_is_never_negative()
     {
         $account = Account::factory()->create();
@@ -167,7 +168,7 @@ class MeterReadingToBillingFlowTest extends TestCase
         $this->assertGreaterThanOrEqual(0, $detail->units);
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_first_billing_with_no_previous_reading()
     {
         $account = Account::factory()->create();
@@ -188,7 +189,7 @@ class MeterReadingToBillingFlowTest extends TestCase
         $this->assertEquals(0, $detail->units);
     }
 
-    /** @test */
+    #[Test]
     public function billing_total_matches_sum_of_details()
     {
         $account = Account::factory()->create();
