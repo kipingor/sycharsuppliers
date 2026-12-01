@@ -4,10 +4,12 @@ namespace App\Policies;
 
 use App\Models\EmailLog;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Services\EmailInboxService;
 
 class EmailLogPolicy
 {
+    public function __construct(private EmailInboxService $inbox) {}
+
     /**
      * View all email logs
      * Admin only (sensitive data)
@@ -22,17 +24,7 @@ class EmailLogPolicy
      */
     public function view(User $user, EmailLog $emailLog): bool
     {
-        if ($user->hasRole('admin') || $emailLog->sender_user_id === $user->id) {
-            return true;
-        }
-
-        $addresses = array_filter([
-            strtolower((string) $user->company_email),
-            ...array_map('strtolower', config('mail.shared_addresses', [])),
-        ]);
-
-        return in_array(strtolower((string) $emailLog->from_email), $addresses, true)
-            || in_array(strtolower((string) $emailLog->recipient_email), $addresses, true);
+        return $this->inbox->canAccess($user, $emailLog);
     }
 
     /**

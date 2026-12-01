@@ -22,12 +22,13 @@ class BillingStatement extends Mailable
     public function __construct(
         public string $pdf,
         public Billing $billing,
-    ) {}
+    ) {
+    }
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            from:    new Address('sales@sycharsuppliers.com', 'Sychar Suppliers'),
+            from:    new Address(config('mail.from.address'), config('mail.from.name')),
             subject: "Bill Statement #{$this->billing->id} — {$this->billing->getFormattedPeriod()}",
         );
     }

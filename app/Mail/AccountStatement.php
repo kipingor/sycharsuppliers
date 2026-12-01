@@ -19,7 +19,8 @@ class AccountStatement extends Mailable
         public string  $pdf,
         public Account $account,
         public array   $data,       // the statement data array from AccountStatementGenerator
-    ) {}
+    ) {
+    }
 
     public function envelope(): Envelope
     {

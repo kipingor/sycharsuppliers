@@ -50,6 +50,7 @@ class Payment extends Model implements Auditable
         'payment_date',
         'method',
         'reference',
+        'mpesa_phone',
         'transaction_id',
         'status',
         'reconciliation_status',

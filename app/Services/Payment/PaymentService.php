@@ -108,50 +108,115 @@ class PaymentService
     /**
      * Send M-Pesa STK Push for a payment request.
      */
-    public function sendMpesaStkPush(Resident $resident, float $amount): array
+    public function sendMpesaStkPush(Resident $resident, float $amount, ?string $phoneNumber = null): array
     {
         try {
             $mpesa = config('services.mpesa', []);
             $environment = $mpesa['environment'] ?? 'sandbox';
             $host = $environment === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke';
-            $consumerKey = $mpesa['consumer_key'] ?? config('services.mpesa.consumer_key');
-            $consumerSecret = $mpesa['consumer_secret'] ?? config('services.mpesa.consumer_secret');
             $shortcode = $mpesa['shortcode'] ?? config('services.mpesa.shortcode');
             $passkey = $mpesa['passkey'] ?? config('services.mpesa.passkey');
 
-            if (! $consumerKey || ! $consumerSecret || ! $shortcode || ! $passkey) {
+            if (! $shortcode || ! $passkey) {
                 throw new \RuntimeException('M-Pesa credentials are not configured.');
             }
 
-            $token = Http::withBasicAuth($consumerKey, $consumerSecret)
-                ->acceptJson()
-                ->get("{$host}/oauth/v1/generate?grant_type=client_credentials")
-                ->throw()
-                ->json('access_token');
+            $callbackUrl = $mpesa['callback_url'] ?? null;
+            if (! $callbackUrl || ! str_starts_with($callbackUrl, 'https://')) {
+                throw new \RuntimeException('A public HTTPS M-Pesa callback URL is not configured.');
+            }
 
-            if (! $token) {
-                throw new \RuntimeException('M-Pesa authentication returned no access token.');
+            $token = $this->mpesaAccessToken($host, $mpesa);
+
+            $phone = preg_replace('/\D+/', '', $phoneNumber ?: $resident->phone);
+            if (str_starts_with($phone, '0')) {
+                $phone = '254'.substr($phone, 1);
+            } elseif (!str_starts_with($phone, '254')) {
+                $phone = '254'.$phone;
             }
 
             $response = Http::withToken($token)->post("{$host}/mpesa/stkpush/v1/processrequest", [
                 'BusinessShortCode' => $shortcode,
                 'Password' => base64_encode($shortcode.$passkey.now()->format('YmdHis')),
                 'Timestamp' => now()->format('YmdHis'),
-                'TransactionType' => 'ResidentPayBillOnline',
-                'Amount' => $amount,
-                'PartyA' => $resident->phone,
+                'TransactionType' => 'CustomerPayBillOnline',
+                'Amount' => (int) ceil($amount),
+                'PartyA' => $phone,
                 'PartyB' => $shortcode,
-                'PhoneNumber' => $resident->phone,
-                'CallBackURL' => $mpesa['callback_url'] ?? config('services.mpesa.callback_url'),
+                'PhoneNumber' => $phone,
+                'CallBackURL' => $callbackUrl,
                 'AccountReference' => 'Water Billing Payment',
                 'TransactionDesc' => 'Water Bill Payment',
             ])->throw();
 
-            return $response->json();
+            $result = $response->json();
+            if ((string) ($result['ResponseCode'] ?? '') !== '0' || empty($result['CheckoutRequestID'])) {
+                throw new \RuntimeException($result['ResponseDescription'] ?? 'M-Pesa did not accept the STK request.');
+            }
+
+            return $result;
         } catch (Exception $e) {
             Log::error('M-Pesa STK Push failed: '.$e->getMessage());
             throw new Exception('Failed to initiate M-Pesa STK Push.');
         }
+    }
+
+    /**
+     * Verify the final state of an STK checkout directly with Daraja.
+     */
+    public function queryMpesaStkPush(string $checkoutRequestId): array
+    {
+        $mpesa = config('services.mpesa', []);
+        $environment = $mpesa['environment'] ?? 'sandbox';
+        $host = $environment === 'production'
+            ? 'https://api.safaricom.co.ke'
+            : 'https://sandbox.safaricom.co.ke';
+        $shortcode = $mpesa['shortcode'] ?? null;
+        $passkey = $mpesa['passkey'] ?? null;
+
+        if (!$shortcode || !$passkey) {
+            throw new \RuntimeException('M-Pesa credentials are not configured.');
+        }
+
+        $timestamp = now()->format('YmdHis');
+        $token = $this->mpesaAccessToken($host, $mpesa);
+        $response = Http::withToken($token)
+            ->acceptJson()
+            ->post("{$host}/mpesa/stkpushquery/v1/query", [
+                'BusinessShortCode' => $shortcode,
+                'Password' => base64_encode($shortcode.$passkey.$timestamp),
+                'Timestamp' => $timestamp,
+                'CheckoutRequestID' => $checkoutRequestId,
+            ])
+            ->throw()
+            ->json();
+
+        if (!is_array($response) || (string) ($response['ResponseCode'] ?? '') !== '0') {
+            throw new \RuntimeException('M-Pesa checkout verification was not accepted.');
+        }
+
+        return $response;
+    }
+
+    private function mpesaAccessToken(string $host, array $mpesa): string
+    {
+        $consumerKey = $mpesa['consumer_key'] ?? null;
+        $consumerSecret = $mpesa['consumer_secret'] ?? null;
+        if (!$consumerKey || !$consumerSecret) {
+            throw new \RuntimeException('M-Pesa credentials are not configured.');
+        }
+
+        $token = Http::withBasicAuth($consumerKey, $consumerSecret)
+            ->acceptJson()
+            ->get("{$host}/oauth/v1/generate?grant_type=client_credentials")
+            ->throw()
+            ->json('access_token');
+
+        if (!$token) {
+            throw new \RuntimeException('M-Pesa authentication returned no access token.');
+        }
+
+        return $token;
     }
 
     /**

@@ -17,10 +17,10 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Billing Service
- * 
+ *
  * Core service for bill generation.
  * Handles single account bill generation with full business logic.
- * 
+ *
  * @package App\Services\Billing
  */
 class BillingService
@@ -29,11 +29,12 @@ class BillingService
         protected AuditService $auditService,
         protected ChargeCalculator $chargeCalculator,
         protected TariffResolver $tariffResolver
-    ) {}
+    ) {
+    }
 
     /**
      * Generate bill for an account for a specific period
-     * 
+     *
      * @param Account $account
      * @param string $billingPeriod Format: Y-m
      * @return Billing
@@ -80,7 +81,7 @@ class BillingService
                 'account_id' => $account->id,
                 'billing_period' => $billingPeriod,
                 'total_amount' => 0, // Will be calculated
-                'amount_due' => 0, // Will be calculated    
+                'amount_due' => 0, // Will be calculated
                 'status' => 'pending',
                 'issued_at' => now(),
                 'due_date' => $dueDate,
@@ -90,18 +91,25 @@ class BillingService
             $totalAmount = 0;
 
             foreach ($meters as $meter) {
+                $failed = [];
                 try {
                     $detail = $this->generateMeterBillingDetail($meter, $billing, $periodDate);
                     if ($detail) {
                         $totalAmount += $detail->amount;
                     }
                 } catch (\Exception $e) {
+                    $failed[] = "{$meter->meter_number}: {$e->getMessage()}";
+
                     Log::error('Failed to generate billing detail for meter', [
                         'meter_id' => $meter->id,
                         'billing_id' => $billing->id,
                         'error' => $e->getMessage(),
                     ]);
                     // Continue with other meters
+                }
+
+                if ($failed) {
+                    throw new \RuntimeException('Could not bill meter(s): ' . implode('; ', $failed));
                 }
             }
 
@@ -149,7 +157,7 @@ class BillingService
 
     /**
      * Generate billing detail for a specific meter
-     * 
+     *
      * @param Meter $meter
      * @param Billing $billing
      * @param Carbon $periodDate
@@ -185,7 +193,7 @@ class BillingService
         }
 
         // Skip if consumption is below minimum and zero bills not allowed
-        if ($consumption < config('billing.generation.minimum_consumption', 0) 
+        if ($consumption < config('billing.generation.minimum_consumption', 0)
             && !config('billing.generation.include_zero_bills', false)) {
             Log::info('Skipping meter with zero/minimal consumption', [
                 'meter_id' => $meter->id,
@@ -209,7 +217,7 @@ class BillingService
         );
 
         // Create billing detail
-        $description = $currentReading->isEstimated() 
+        $description = $currentReading->isEstimated()
             ? "Estimated consumption for {$meter->meter_name}"
             : "Consumption for {$meter->meter_name}";
 
@@ -273,12 +281,16 @@ class BillingService
             default => $previousReading?->reading ?? 0,
         };
 
+        $estimatedValue = round((float) $estimatedValue, 2);
+        $previousValue  = round((float) ($previousReading?->reading_value ?? 0), 2);
+
         // Create estimated reading
         $reading = MeterReading::create([
             'meter_id' => $meter->id,
             'reading' => $estimatedValue,
-            'reading_date' => $periodDate->endOfMonth(),
+            'reading_date' => $periodDate->copy()->endOfMonth()->toDateString(),
             'reading_type' => 'estimated',
+            'consumption' => max(0, $estimatedValue - $previousValue),
             'notes' => "Estimated using {$method} method",
         ]);
 

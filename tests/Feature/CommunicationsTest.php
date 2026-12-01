@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\ChatMessage;
 use App\Models\Conversation;
+use App\Models\EmailLog;
 use App\Models\PriorityMessage;
+use App\Models\SharedMailbox;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -113,5 +115,36 @@ class CommunicationsTest extends TestCase
         $this->actingAs($admin)->postJson(route('communications.announcements.store'), $payload)->assertCreated();
         $this->actingAs($user)->getJson(route('communications.summary'))
             ->assertJsonPath('announcements.0.title', 'Maintenance');
+    }
+
+    public function test_communication_summary_includes_role_scoped_unread_email_count(): void
+    {
+        $manager = User::factory()->create();
+        $managerRole = Role::findOrCreate('manager', 'web');
+        $manager->assignRole($managerRole);
+        SharedMailbox::create([
+            'email' => 'sales@sycharsuppliers.com',
+            'role_id' => $managerRole->id,
+        ]);
+        EmailLog::create([
+            'direction' => 'inbound',
+            'from_email' => 'customer@example.com',
+            'recipient_email' => 'sales@sycharsuppliers.com',
+            'subject' => 'Shared inbox request',
+            'body' => 'Please help.',
+            'status' => EmailLog::STATUS_RECEIVED,
+        ]);
+        EmailLog::create([
+            'direction' => 'inbound',
+            'from_email' => 'customer@example.com',
+            'recipient_email' => 'billing@sycharsuppliers.com',
+            'subject' => 'Other role request',
+            'body' => 'Please help.',
+            'status' => EmailLog::STATUS_RECEIVED,
+        ]);
+
+        $this->actingAs($manager)->getJson(route('communications.summary'))
+            ->assertOk()
+            ->assertJsonPath('unread_emails', 1);
     }
 }

@@ -12,8 +12,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Bulk Meter Service
  * 
- * Handles operations specific to bulk meters including:now()->addDays((int) config('billing.generation.due_days', 14));
-
+ * Handles operations specific to bulk meters including:
  * - Distribution of bulk meter readings to sub-meters
  * - Allocation calculation based on percentages
  * - Coordinated bill generation for bulk meters

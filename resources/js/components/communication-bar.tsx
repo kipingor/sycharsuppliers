@@ -2,13 +2,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Bell, Megaphone, MessageCircle, Send, ShieldAlert, Users, X } from 'lucide-react';
+import { Bell, Mail, Megaphone, MessageCircle, Send, ShieldAlert, Users, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
 type Summary = {
+    unread_emails: number;
     notifications: {
         count: number;
         items: { id: string; title: string; body: string; created_at: string }[];
@@ -37,6 +38,7 @@ type ChatMessage = { id: number; sender_id: number; sender: string; body: string
 type ChatUser = { id: number; name: string };
 
 const EMPTY_SUMMARY: Summary = {
+    unread_emails: 0,
     notifications: { count: 0, items: [] },
     priorities: [],
     announcements: [],
@@ -215,6 +217,19 @@ export default function CommunicationBar() {
             )}
 
             <div className="bg-background/95 fixed right-3 bottom-3 z-[60] flex items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur sm:right-4 sm:bottom-4">
+                <Link
+                    href={route('emails.index')}
+                    className="hover:bg-accent relative flex size-9 items-center justify-center rounded-full"
+                    title="Email inbox"
+                    aria-label={`Email inbox${currentSummary.unread_emails > 0 ? `, ${currentSummary.unread_emails} unread` : ''}`}
+                >
+                    <Mail className="size-4" />
+                    {currentSummary.unread_emails > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-blue-600 px-1 text-[10px] leading-4 text-white">
+                            {currentSummary.unread_emails > 99 ? '99+' : currentSummary.unread_emails}
+                        </span>
+                    )}
+                </Link>
                 <Button
                     className="relative size-9 rounded-full p-0"
                     size="icon"
