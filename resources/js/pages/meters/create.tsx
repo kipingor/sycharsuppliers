@@ -162,7 +162,7 @@ export default function CreateMeter() {
                                 {errors.meter_type && (
                                     <p className="text-sm text-red-600 mt-1">{errors.meter_type}</p>
                                 )}
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                     {data.meter_type === 'individual' 
                                         ? 'Meter assigned to a single account' 
                                         : 'Meter that serves multiple accounts (e.g., building main meter)'}
@@ -281,7 +281,7 @@ export default function CreateMeter() {
                                     <div className="flex items-center justify-between">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="is_sub_meter">Is this a sub-meter?</Label>
-                                            <p className="text-sm text-gray-500">
+                                            <p className="text-sm text-muted-foreground">
                                                 Sub-meters are connected to a bulk meter
                                             </p>
                                         </div>
@@ -387,7 +387,7 @@ export default function CreateMeter() {
                                     {errors.initial_reading && (
                                         <p className="text-sm text-red-600 mt-1">{errors.initial_reading}</p>
                                     )}
-                                    <p className="text-sm text-gray-500 mt-1">
+                                    <p className="text-sm text-muted-foreground mt-1">
                                         Current reading on the meter (cubic meters)
                                     </p>
                                 </div>

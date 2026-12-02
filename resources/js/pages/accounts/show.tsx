@@ -61,12 +61,12 @@ interface ShowAccountProps {
 const statusBadge: Record<string, string> = {
     active: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
     suspended: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-    inactive: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400',
+    inactive: 'bg-muted text-muted-foreground',
     paid: 'bg-lime-100 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400',
     pending: 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400',
     partially_paid: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
     overdue: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-    voided: 'bg-gray-100 text-gray-500',
+    voided: 'bg-muted text-muted-foreground',
     completed: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
 };
 

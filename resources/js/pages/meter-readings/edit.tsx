@@ -98,13 +98,13 @@ export default function EditMeterReading() {
 
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Read-only Info */}
-                            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-md">
+                            <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-md">
                                 <div>
-                                    <Label className="text-xs text-gray-500">Reading ID</Label>
+                                    <Label className="text-xs text-muted-foreground">Reading ID</Label>
                                     <p className="text-sm font-medium">#{reading.id}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-gray-500">Original Value</Label>
+                                    <Label className="text-xs text-muted-foreground">Original Value</Label>
                                     <p className="text-sm font-medium">{reading.reading_value} m³</p>
                                 </div>
                             </div>
@@ -131,7 +131,7 @@ export default function EditMeterReading() {
                                 {errors.meter_id && (
                                     <p className="text-sm text-red-600 mt-1">{errors.meter_id}</p>
                                 )}
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                     ⚠️ Changing the meter will affect which meter this reading is associated with
                                 </p>
                             </div>
@@ -202,7 +202,7 @@ export default function EditMeterReading() {
                                 {errors.reading_type && (
                                     <p className="text-sm text-red-600 mt-1">{errors.reading_type}</p>
                                 )}
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                     {data.reading_type === 'actual' && 'Standard meter reading taken from the physical meter'}
                                     {data.reading_type === 'estimated' && 'Estimated reading based on average consumption'}
                                     {data.reading_type === 'correction' && 'Correction of a previous reading error'}

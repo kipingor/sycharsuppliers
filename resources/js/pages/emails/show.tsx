@@ -72,7 +72,7 @@ const STATUS_CLASS: Record<string, string> = {
     complained: 'bg-orange-100 text-orange-700',
     queued: 'bg-yellow-100 text-yellow-700',
     received: 'bg-sky-100 text-sky-700',
-    read: 'bg-gray-100 text-gray-500',
+    read: 'bg-muted text-muted-foreground',
     clicked: 'bg-purple-100 text-purple-700',
 };
 

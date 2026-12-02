@@ -82,7 +82,7 @@ export default function MeterShow() {
 
     const statusClasses: Record<string, string> = {
         active: "bg-green-400/20 text-green-700 dark:bg-green-400/10 dark:text-green-300",
-        inactive: "bg-gray-400/20 text-gray-700 dark:bg-gray-400/10 dark:text-gray-300",
+        inactive: "bg-muted text-muted-foreground",
         maintenance: "bg-yellow-400/20 text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-300",
         faulty: "bg-red-400/20 text-red-700 dark:bg-red-400/10 dark:text-red-300",
         replaced: "bg-amber-400/20 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300",
@@ -116,7 +116,7 @@ export default function MeterShow() {
                             <Gauge className="h-6 w-6" />
                             {meter.meter_number}
                         </h1>
-                        <p className="text-gray-500 text-sm mt-1">{meter.meter_name}</p>
+                        <p className="text-muted-foreground text-sm mt-1">{meter.meter_name}</p>
                     </div>
                     <div className="flex gap-2 flex-wrap justify-end">
                         {can.createReading && meter.status === 'active' && (
@@ -141,7 +141,7 @@ export default function MeterShow() {
                             </Link>
                         )}
                         {can.update && meter.status !== 'faulty' && meter.status !== 'replaced' && (
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-muted-foreground">
                                 Set status to Faulty in{' '}
                                 <Link
                                     href={route('meters.edit', meter.id)}
@@ -172,18 +172,18 @@ export default function MeterShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Type</p>
+                                <p className="text-xs text-muted-foreground">Type</p>
                                 <p className="font-medium capitalize">{meter.meter_type}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Status</p>
+                                <p className="text-xs text-muted-foreground">Status</p>
                                 <Badge className={statusClasses[meter.status] || statusClasses.active}>
                                     {meter.status}
                                 </Badge>
                             </div>
                             {meter.replacement_meter && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Replaced by</p>
+                                    <p className="text-xs text-muted-foreground">Replaced by</p>
                                     <Link
                                         href={route('meters.show', meter.replacement_meter.id)}
                                         className="font-medium text-blue-600 hover:underline"
@@ -194,13 +194,13 @@ export default function MeterShow() {
                             )}
                             {meter.location && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Location</p>
+                                    <p className="text-xs text-muted-foreground">Location</p>
                                     <p className="font-medium text-sm">{meter.location}</p>
                                 </div>
                             )}
                             {meter.installation_date && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Installed</p>
+                                    <p className="text-xs text-muted-foreground">Installed</p>
                                     <p className="font-medium">
                                         {new Date(meter.installation_date).toLocaleDateString()}
                                     </p>
@@ -218,7 +218,7 @@ export default function MeterShow() {
                             {meter.account ? (
                                 <>
                                     <div>
-                                        <p className="text-xs text-gray-500">Account Name</p>
+                                        <p className="text-xs text-muted-foreground">Account Name</p>
                                         <Link 
                                             href={route('residents.show', meter.account.id)}
                                             className="font-medium text-blue-600 hover:underline"
@@ -227,16 +227,16 @@ export default function MeterShow() {
                                         </Link>
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Account Number</p>
+                                        <p className="text-xs text-muted-foreground">Account Number</p>
                                         <p className="font-medium">{meter.account.account_number || 'N/A'}</p>
                                     </div>
                                 </>
                             ) : (
-                                <p className="text-sm text-gray-500">No account assigned</p>
+                                <p className="text-sm text-muted-foreground">No account assigned</p>
                             )}
                             {meter.bulk_meter && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Parent Bulk Meter</p>
+                                    <p className="text-xs text-muted-foreground">Parent Bulk Meter</p>
                                     <Link
                                         href={route('meters.show', meter.bulk_meter.id)}
                                         className="font-medium text-sm text-blue-600 hover:underline"
@@ -258,24 +258,24 @@ export default function MeterShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Initial Reading</p>
+                                <p className="text-xs text-muted-foreground">Initial Reading</p>
                                 <p className="font-medium text-lg">{meter.initial_reading} m³</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Current Reading</p>
+                                <p className="text-xs text-muted-foreground">Current Reading</p>
                                 <p className="font-medium text-lg">
                                     {meter.current_reading !== undefined ? `${meter.current_reading} m³` : 'N/A'}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Total Consumption</p>
+                                <p className="text-xs text-muted-foreground">Total Consumption</p>
                                 <p className="font-medium text-lg text-blue-600">
                                     {meter.total_consumption !== undefined ? `${meter.total_consumption} m³` : 'N/A'}
                                 </p>
                             </div>
                             {meter.last_reading_date && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Last Reading</p>
+                                    <p className="text-xs text-muted-foreground">Last Reading</p>
                                     <p className="font-medium text-sm">
                                         {new Date(meter.last_reading_date).toLocaleDateString()}
                                     </p>
@@ -294,17 +294,17 @@ export default function MeterShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Total Bills</p>
+                                <p className="text-xs text-muted-foreground">Total Bills</p>
                                 <p className="font-medium text-lg">{bills.length}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Paid Bills</p>
+                                <p className="text-xs text-muted-foreground">Paid Bills</p>
                                 <p className="font-medium text-green-600">
                                     {bills.filter(b => b.status === 'paid').length}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Outstanding Bills</p>
+                                <p className="text-xs text-muted-foreground">Outstanding Bills</p>
                                 <p className="font-medium text-red-600">
                                     {bills.filter(b => ['pending', 'overdue', 'partially_paid'].includes(b.status)).length}
                                 </p>
@@ -359,7 +359,7 @@ export default function MeterShow() {
                                             <TableCell className="capitalize">
                                                 <Badge variant="outline">{reading.reading_type}</Badge>
                                             </TableCell>
-                                            <TableCell className="text-sm text-gray-500">
+                                            <TableCell className="text-sm text-muted-foreground">
                                                 {reading.notes || '-'}
                                             </TableCell>
                                         </TableRow>
@@ -368,7 +368,7 @@ export default function MeterShow() {
                             </Table>
                         ) : (
                             <div className="text-center py-8">
-                                <p className="text-gray-500">No readings recorded yet.</p>
+                                <p className="text-muted-foreground">No readings recorded yet.</p>
                                 {can.createReading && meter.status === 'active' && (
                                     <Link href={route('meter-readings.create', { meter_id: meter.id })}>
                                         <Button className="mt-4">Record First Reading</Button>
@@ -442,7 +442,7 @@ export default function MeterShow() {
                             </Table>
                         ) : (
                             <div className="text-center py-8">
-                                <p className="text-gray-500">No bills generated yet.</p>
+                                <p className="text-muted-foreground">No bills generated yet.</p>
                             </div>
                         )}
                     </CardContent>

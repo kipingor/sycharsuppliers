@@ -74,7 +74,7 @@ const statusColors: Record<string, string> = {
     partially_paid: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
     overdue: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
     completed: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
-    voided: 'bg-gray-100 text-gray-500',
+    voided: 'bg-muted text-muted-foreground',
 };
 
 export default function Dashboard() {
@@ -144,7 +144,7 @@ export default function Dashboard() {
                 {/* Header */}
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white">Collection desk</h1>
+                        <h1 className="text-2xl font-semibold text-foreground">Collection desk</h1>
                         <p className="text-muted-foreground mt-1 text-sm">Prioritize overdue bills and move account follow-up forward.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">

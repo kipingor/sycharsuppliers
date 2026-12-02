@@ -27,7 +27,7 @@ export default function CreateResident() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Resident" />
 
-            <div className="max-w-lg mx-auto bg-white p-6 rounded-lg shadow">
+            <div className="max-w-lg mx-auto bg-card p-6 rounded-lg shadow">
                 <h1 className="text-2xl font-bold mb-4">Create Resident</h1>
                 
                 <form onSubmit={handleSubmit} className="space-y-4">

@@ -59,7 +59,7 @@ const STATUS_COLORS: Record<string, string> = {
     pending:        'bg-sky-400/15   text-sky-700   dark:text-sky-400',
     overdue:        'bg-pink-400/15  text-pink-700  dark:text-pink-400',
     partially_paid: 'bg-blue-400/15  text-blue-700  dark:text-blue-400',
-    voided:         'bg-gray-400/15  text-gray-600  dark:text-gray-400',
+    voided:         'bg-muted text-muted-foreground',
 };
 
 // ─── KPI Card ────────────────────────────────────────────────────────────────
@@ -382,7 +382,7 @@ export default function TaxReport() {
                                         {summary.by_status.map(s => (
                                             <TableRow key={s.status}>
                                                 <TableCell>
-                                                    <Badge className={STATUS_COLORS[s.status] ?? 'bg-gray-100 text-gray-600'}>
+                                                    <Badge className={STATUS_COLORS[s.status] ?? 'bg-muted text-muted-foreground'}>
                                                         {s.status.replace('_', ' ')}
                                                     </Badge>
                                                 </TableCell>

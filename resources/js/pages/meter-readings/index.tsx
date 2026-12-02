@@ -164,7 +164,7 @@ export default function MeterReadings() {
                             <TrendingUp className="h-6 w-6" />
                             Meter Readings
                         </h1>
-                        <p className="text-sm text-gray-500 mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                             Track and manage water meter readings
                         </p>
                     </div>
@@ -240,8 +240,8 @@ export default function MeterReadings() {
 
                 {readings.data.length === 0 ? (
                     <div className="text-center py-12">
-                        <TrendingUp className="mx-auto h-12 w-12 text-gray-400" />
-                        <p className="text-gray-500 dark:text-gray-400 mt-4">No readings found.</p>
+                        <TrendingUp className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <p className="text-muted-foreground mt-4">No readings found.</p>
                         {can.create && (
                             <Link href={route('meter-readings.create')}>
                                 <Button className="mt-4">Record Your First Reading</Button>
@@ -274,7 +274,7 @@ export default function MeterReadings() {
                                                     {reading.meter?.meter_number || 'N/A'}
                                                 </Link>
                                                 {reading.meter?.meter_name && (
-                                                    <p className="text-gray-500 text-xs">
+                                                    <p className="text-muted-foreground text-xs">
                                                         {reading.meter.meter_name}
                                                     </p>
                                                 )}

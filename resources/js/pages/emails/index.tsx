@@ -53,7 +53,7 @@ const STATUS_CLASS: Record<string, string> = {
     complained: 'bg-orange-100 text-orange-700',
     queued: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
     received: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
-    read: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
+    read: 'bg-muted text-muted-foreground',
     clicked: 'bg-purple-100 text-purple-700',
 };
 
@@ -225,7 +225,7 @@ export default function EmailsIndex() {
 
                                         {/* Outbound status badge */}
                                         {email.direction === 'outbound' && (
-                                            <Badge className={`shrink-0 gap-1 text-xs ${STATUS_CLASS[email.status] || 'bg-gray-100 text-gray-600'}`}>
+                                            <Badge className={`shrink-0 gap-1 text-xs ${STATUS_CLASS[email.status] || 'bg-muted text-muted-foreground'}`}>
                                                 {STATUS_ICON[email.status]}
                                                 {email.status}
                                             </Badge>

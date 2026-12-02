@@ -121,7 +121,7 @@ export default function CreateBilling() {
                                     </SelectContent>
                                 </Select>
                                 {errors.account_id && <p className="mt-1 text-sm text-red-600">{errors.account_id}</p>}
-                                <p className="mt-1 text-sm text-gray-500">Select the account to generate a bill for</p>
+                                <p className="mt-1 text-sm text-muted-foreground">Select the account to generate a bill for</p>
                             </div>
 
                             <div>
@@ -135,7 +135,7 @@ export default function CreateBilling() {
                                     className="mt-1"
                                 />
                                 {errors.billing_period && <p className="mt-1 text-sm text-red-600">{errors.billing_period}</p>}
-                                <p className="mt-1 text-sm text-gray-500">The month and year for which to generate the bill</p>
+                                <p className="mt-1 text-sm text-muted-foreground">The month and year for which to generate the bill</p>
                             </div>
 
                             <Alert>

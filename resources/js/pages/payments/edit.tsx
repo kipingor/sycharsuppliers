@@ -107,13 +107,13 @@ export default function EditPayment() {
 
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Read-only Payment Info */}
-                            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-md">
+                            <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-md">
                                 <div>
-                                    <Label className="text-xs text-gray-500">Payment ID</Label>
+                                    <Label className="text-xs text-muted-foreground">Payment ID</Label>
                                     <p className="text-sm font-medium">#{payment.id}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-gray-500">Status</Label>
+                                    <Label className="text-xs text-muted-foreground">Status</Label>
                                     <p className="text-sm font-medium capitalize">{payment.status}</p>
                                 </div>
                             </div>
@@ -164,7 +164,7 @@ export default function EditPayment() {
                                 <div>
                                     <Label htmlFor="amount">Amount *</Label>
                                     <div className="relative mt-1">
-                                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                         <Input
                                             id="amount"
                                             type="number"

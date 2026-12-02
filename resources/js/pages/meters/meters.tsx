@@ -93,7 +93,7 @@ export default function Meters() {
     const statusClasses = {
         active: 'bg-lime-400/20 text-lime-700 dark:bg-lime-400/10 dark:text-lime-300',
         replaced: 'bg-amber-400/15 text-amber-700 dark:bg-amber-400/10 dark:text-amber-400',
-        inactive: 'bg-stone-400/15 text-stone-700 dark:bg-stone-400/10 dark:text-stone-400',
+        inactive: 'bg-muted text-muted-foreground',
         faulty: 'bg-red-400/15 text-red-700 dark:bg-red-400/10 dark:text-red-400',
     };
 
@@ -126,7 +126,7 @@ export default function Meters() {
 
                 {meters.data.length === 0 ? (
                     <div className="py-12 text-center">
-                        <p className="text-gray-500 dark:text-gray-400">No meters found.</p>
+                        <p className="text-muted-foreground">No meters found.</p>
                         {can.create && (
                             <Link href={route('meters.create')}>
                                 <Button className="flex items-center gap-2 mt-4">
@@ -157,7 +157,7 @@ export default function Meters() {
                                         <TableCell className="text-xs">
                                             {meter.account?.name || 'N/A'}
                                             {meter.account?.account_number && (
-                                                <span className="ml-1 text-gray-500">({meter.account.account_number})</span>
+                                                <span className="ml-1 text-muted-foreground">({meter.account.account_number})</span>
                                             )}
                                         </TableCell>
                                         <TableCell className="text-xs">

@@ -71,7 +71,7 @@ export default function AccountsIndex() {
     const statusClasses = {
         active: 'bg-green-400/20 text-green-700 dark:bg-green-400/10 dark:text-green-300',
         suspended: 'bg-yellow-400/20 text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-300',
-        inactive: 'bg-gray-400/20 text-gray-700 dark:bg-gray-400/10 dark:text-gray-300',
+        inactive: 'bg-muted text-muted-foreground',
     };
 
     return (
@@ -112,7 +112,7 @@ export default function AccountsIndex() {
 
                 {accounts.data.length === 0 ? (
                     <div className="text-center py-12">
-                        <p className="text-gray-500 dark:text-gray-400">No accounts found.</p>
+                        <p className="text-muted-foreground">No accounts found.</p>
                         {can.create && (
                             <div className="mt-4 flex gap-2 justify-center">
                                 <Link href={route('accounts.create')}>

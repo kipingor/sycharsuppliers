@@ -19,7 +19,7 @@ export default function IndexResident() {
         <AppLayout>
             <Head title="Residents" />
 
-            <div className="max-w-5xl mx-auto bg-white p-6 rounded-lg shadow">
+            <div className="max-w-5xl mx-auto bg-card p-6 rounded-lg shadow">
                 <div className="flex justify-between items-center mb-4">
                     <h1 className="text-2xl font-bold">Residents</h1>
                     <div className="flex gap-2">
@@ -39,7 +39,7 @@ export default function IndexResident() {
                 <div className="overflow-x-auto">
                     <table className="w-full border-collapse border border-gray-200">
                         <thead>
-                            <tr className="bg-gray-100">
+                            <tr className="bg-muted">
                                 <th className="p-2 border border-gray-200">Name</th>
                                 <th className="p-2 border border-gray-200">Email</th>
                                 <th className="p-2 border border-gray-200">Phone</th>
@@ -51,7 +51,7 @@ export default function IndexResident() {
                             {residents.data
                                 .filter((resident) => resident.name.toLowerCase().includes(search.toLowerCase()))
                                 .map((resident) => (
-                                    <tr key={resident.id} className="hover:bg-gray-50">
+                                    <tr key={resident.id} className="hover:bg-muted/50">
                                         <td className="p-2 border border-gray-200">{resident.name}</td>
                                         <td className="p-2 border border-gray-200">{resident.email || "-"}</td>
                                         <td className="p-2 border border-gray-200">{resident.phone}</td>

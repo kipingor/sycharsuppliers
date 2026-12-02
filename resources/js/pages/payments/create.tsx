@@ -115,7 +115,7 @@ export default function CreatePayment() {
                                                         {account.name} ({account.account_number})
                                                     </span>
                                                     {account.outstanding_balance !== undefined && (
-                                                        <span className="ml-4 text-xs text-gray-500">
+                                                        <span className="ml-4 text-xs text-muted-foreground">
                                                             Bal: {formatCurrency(account.outstanding_balance)}
                                                         </span>
                                                     )}
@@ -128,7 +128,7 @@ export default function CreatePayment() {
                                     <p className="text-sm text-red-600 mt-1">{errors.account_id}</p>
                                 )}
                                 {selectedAccount?.outstanding_balance !== undefined && (
-                                    <p className="text-sm text-gray-500 mt-1">
+                                    <p className="text-sm text-muted-foreground mt-1">
                                         Outstanding balance: {formatCurrency(selectedAccount.outstanding_balance)}
                                     </p>
                                 )}
@@ -156,7 +156,7 @@ export default function CreatePayment() {
                                 <div>
                                     <Label htmlFor="amount">Amount *</Label>
                                     <div className="relative mt-1">
-                                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                         <Input
                                             id="amount"
                                             type="number"

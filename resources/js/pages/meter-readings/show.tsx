@@ -81,7 +81,7 @@ export default function MeterReadingShow() {
                             <Activity className="h-6 w-6" />
                             Reading #{reading.id}
                         </h1>
-                        <p className="text-gray-500 text-sm mt-1">
+                        <p className="text-muted-foreground text-sm mt-1">
                             {new Date(reading.reading_date).toLocaleDateString('en-US', {
                                 weekday: 'long',
                                 year: 'numeric',
@@ -123,7 +123,7 @@ export default function MeterReadingShow() {
                             {reading.meter ? (
                                 <>
                                     <div>
-                                        <p className="text-xs text-gray-500">Meter Number</p>
+                                        <p className="text-xs text-muted-foreground">Meter Number</p>
                                         <Link
                                             href={route('meters.show', reading.meter.id)}
                                             className="font-medium text-blue-600 hover:underline"
@@ -132,12 +132,12 @@ export default function MeterReadingShow() {
                                         </Link>
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Meter Name</p>
+                                        <p className="text-xs text-muted-foreground">Meter Name</p>
                                         <p className="font-medium">{reading.meter.meter_name}</p>
                                     </div>
                                 </>
                             ) : (
-                                <p className="text-sm text-gray-500">Meter information not available</p>
+                                <p className="text-sm text-muted-foreground">Meter information not available</p>
                             )}
                         </CardContent>
                     </Card>
@@ -152,18 +152,18 @@ export default function MeterReadingShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Reading Value</p>
+                                <p className="text-xs text-muted-foreground">Reading Value</p>
                                 <p className="font-medium text-2xl">{reading.reading_value} m³</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Reading Type</p>
+                                <p className="text-xs text-muted-foreground">Reading Type</p>
                                 <Badge className={readingTypeClasses[reading.reading_type]}>
                                     {reading.reading_type}
                                 </Badge>
                             </div>
                             {reading.consumption !== undefined && reading.consumption !== null && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Consumption</p>
+                                    <p className="text-xs text-muted-foreground">Consumption</p>
                                     <p className="font-medium text-lg text-green-600">
                                         {reading.consumption} m³
                                     </p>
@@ -182,26 +182,26 @@ export default function MeterReadingShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Reading Date</p>
+                                <p className="text-xs text-muted-foreground">Reading Date</p>
                                 <p className="font-medium">
                                     {new Date(reading.reading_date).toLocaleDateString()}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Recorded On</p>
+                                <p className="text-xs text-muted-foreground">Recorded On</p>
                                 <p className="font-medium">
                                     {new Date(reading.created_at).toLocaleDateString()}
                                 </p>
                             </div>
                             {reading.created_by_name && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Recorded By</p>
+                                    <p className="text-xs text-muted-foreground">Recorded By</p>
                                     <p className="font-medium">{reading.created_by_name}</p>
                                 </div>
                             )}
                             {reading.updated_at !== reading.created_at && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Last Updated</p>
+                                    <p className="text-xs text-muted-foreground">Last Updated</p>
                                     <p className="font-medium">
                                         {new Date(reading.updated_at).toLocaleDateString()}
                                     </p>
@@ -220,19 +220,19 @@ export default function MeterReadingShow() {
                         <CardContent>
                             <div className="grid grid-cols-3 gap-4">
                                 {/* Previous Reading */}
-                                <div className="p-4 rounded-md bg-gray-50 dark:bg-gray-900 border">
-                                    <p className="text-xs text-gray-500 mb-2">Previous Reading</p>
+                                <div className="p-4 rounded-md bg-muted border">
+                                    <p className="text-xs text-muted-foreground mb-2">Previous Reading</p>
                                     {reading.previous_reading ? (
                                         <>
                                             <p className="text-xl font-bold">
                                                 {reading.previous_reading.reading_value} m³
                                             </p>
-                                            <p className="text-xs text-gray-500 mt-1">
+                                            <p className="text-xs text-muted-foreground mt-1">
                                                 {new Date(reading.previous_reading.reading_date).toLocaleDateString()}
                                             </p>
                                         </>
                                     ) : (
-                                        <p className="text-sm text-gray-400">First reading</p>
+                                        <p className="text-sm text-muted-foreground">First reading</p>
                                     )}
                                 </div>
 
@@ -244,25 +244,25 @@ export default function MeterReadingShow() {
                                     <p className="text-xl font-bold text-blue-700 dark:text-blue-400">
                                         {reading.reading_value} m³
                                     </p>
-                                    <p className="text-xs text-gray-500 mt-1">
+                                    <p className="text-xs text-muted-foreground mt-1">
                                         {new Date(reading.reading_date).toLocaleDateString()}
                                     </p>
                                 </div>
 
                                 {/* Next Reading */}
-                                <div className="p-4 rounded-md bg-gray-50 dark:bg-gray-900 border">
-                                    <p className="text-xs text-gray-500 mb-2">Next Reading</p>
+                                <div className="p-4 rounded-md bg-muted border">
+                                    <p className="text-xs text-muted-foreground mb-2">Next Reading</p>
                                     {reading.next_reading ? (
                                         <>
                                             <p className="text-xl font-bold">
                                                 {reading.next_reading.reading_value} m³
                                             </p>
-                                            <p className="text-xs text-gray-500 mt-1">
+                                            <p className="text-xs text-muted-foreground mt-1">
                                                 {new Date(reading.next_reading.reading_date).toLocaleDateString()}
                                             </p>
                                         </>
                                     ) : (
-                                        <p className="text-sm text-gray-400">Latest reading</p>
+                                        <p className="text-sm text-muted-foreground">Latest reading</p>
                                     )}
                                 </div>
                             </div>
@@ -288,7 +288,7 @@ export default function MeterReadingShow() {
                         <CardTitle>About This Reading Type</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                        <div className="text-sm text-muted-foreground">
                             {reading.reading_type === 'regular' && (
                                 <p>
                                     This is a <strong>regular reading</strong> taken directly from the physical 

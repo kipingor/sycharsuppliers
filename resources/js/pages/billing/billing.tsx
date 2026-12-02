@@ -107,8 +107,8 @@ export default function Bills() {
         overdue: 'bg-pink-400/15 text-pink-700 dark:bg-pink-400/10 dark:text-pink-400',
         partially_paid: 'bg-blue-400/15 text-blue-700 dark:bg-blue-400/10 dark:text-blue-400',
         written_off: 'bg-amber-400/15 text-amber-700 dark:bg-amber-400/10 dark:text-amber-400',
-        voided: 'bg-gray-400/15 text-gray-700 dark:bg-gray-400/10 dark:text-gray-400',
-        default: 'bg-stone-400/15 text-stone-700 dark:bg-stone-400/10 dark:text-stone-400',
+        voided: 'bg-muted text-muted-foreground',
+        default: 'bg-muted text-muted-foreground',
     };
 
     const handleDelete = (id: number) => {
@@ -164,7 +164,7 @@ export default function Bills() {
 
                 {bills.data.length === 0 ? (
                     <div className="py-12 text-center">
-                        <p className="text-gray-500 dark:text-gray-400">No bills found.</p>
+                        <p className="text-muted-foreground">No bills found.</p>
                         {can.generate && (
                             <Link href={route('billings.create')}>
                                 <Button className="mt-4">Generate Your First Bill</Button>
@@ -191,7 +191,7 @@ export default function Bills() {
                                         <TableCell className="text-xs">
                                             {bill.account?.name || 'N/A'}
                                             {bill.account?.account_number && (
-                                                <span className="ml-1 text-gray-500">({bill.account.account_number})</span>
+                                                <span className="ml-1 text-muted-foreground">({bill.account.account_number})</span>
                                             )}
                                         </TableCell>
                                         <TableCell className="text-xs">{bill.billing_period}</TableCell>

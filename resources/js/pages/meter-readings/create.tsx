@@ -186,7 +186,7 @@ export default function CreateMeterReading() {
                                                         {meter.meter_number} - {meter.meter_name}
                                                     </span>
                                                     {meter.current_reading !== undefined && (
-                                                        <span className="text-xs text-gray-500">
+                                                        <span className="text-xs text-muted-foreground">
                                                             Current: {meter.current_reading} m³
                                                             {meter.last_reading_date && (
                                                                 <> ({new Date(meter.last_reading_date).toLocaleDateString()})</>
@@ -206,7 +206,7 @@ export default function CreateMeterReading() {
                                 <div className="rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/20">
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <p className="text-xs text-gray-600 dark:text-gray-400">Current Reading</p>
+                                            <p className="text-xs text-muted-foreground">Current Reading</p>
                                             <p className="text-lg font-bold text-blue-700 dark:text-blue-400">
                                                 {selectedMeter.current_reading !== undefined
                                                     ? `${selectedMeter.current_reading} m³`
@@ -215,7 +215,7 @@ export default function CreateMeterReading() {
                                         </div>
                                         {selectedMeter.last_reading_date && (
                                             <div>
-                                                <p className="text-xs text-gray-600 dark:text-gray-400">Last Reading Date</p>
+                                                <p className="text-xs text-muted-foreground">Last Reading Date</p>
                                                 <p className="text-lg font-medium">
                                                     {new Date(selectedMeter.last_reading_date).toLocaleDateString()}
                                                 </p>
@@ -258,7 +258,7 @@ export default function CreateMeterReading() {
                                     </div>
                                     {errors.reading_value && <p className="mt-1 text-sm text-red-600">{errors.reading_value}</p>}
                                     {selectedMeter?.current_reading !== undefined && data.reading_value && (
-                                        <p className="mt-1 text-sm text-gray-500">Must be ≥ {selectedMeter.current_reading} m³</p>
+                                        <p className="mt-1 text-sm text-muted-foreground">Must be ≥ {selectedMeter.current_reading} m³</p>
                                     )}
                                 </div>
                             </div>
@@ -269,7 +269,7 @@ export default function CreateMeterReading() {
                                     <div className="flex items-center gap-2">
                                         <TrendingUp className="h-5 w-5 text-green-600" />
                                         <div>
-                                            <p className="text-xs text-gray-600 dark:text-gray-400">Estimated Consumption</p>
+                                            <p className="text-xs text-muted-foreground">Estimated Consumption</p>
                                             <p className="text-2xl font-bold text-green-700 dark:text-green-400">
                                                 {estimatedConsumption.toFixed(2)} m³
                                             </p>
@@ -298,7 +298,7 @@ export default function CreateMeterReading() {
                                     </SelectContent>
                                 </Select>
                                 {errors.reading_type && <p className="mt-1 text-sm text-red-600">{errors.reading_type}</p>}
-                                <p className="mt-1 text-sm text-gray-500">
+                                <p className="mt-1 text-sm text-muted-foreground">
                                     {data.reading_type === 'actual' && 'Standard meter reading taken from the physical meter'}
                                     {data.reading_type === 'estimated' && 'Estimated reading based on average consumption'}
                                     {data.reading_type === 'correction' && 'Correction of a previous reading error'}
