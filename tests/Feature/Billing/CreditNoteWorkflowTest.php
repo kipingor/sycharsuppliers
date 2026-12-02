@@ -19,6 +19,7 @@ class CreditNoteWorkflowTest extends TestCase
 
     public function test_bulk_write_off_creates_auditable_credit_note_and_marks_bill_written_off(): void
     {
+        config(['audit.console' => true]);
         $user = $this->admin();
         $bill = $this->bill([
             'billing_period' => '2024-06',
@@ -57,6 +58,7 @@ class CreditNoteWorkflowTest extends TestCase
         $payment = Payment::create([
             'account_id' => $bill->account_id,
             'meter_id' => $bill->meter_id,
+            'transaction_id' => 'TXN-WRITEOFF-CONFLICT',
             'amount' => 200,
             'payment_date' => '2024-06-15',
             'method' => 'Cash',
@@ -125,6 +127,7 @@ class CreditNoteWorkflowTest extends TestCase
         Payment::create([
             'account_id' => $account->id,
             'meter_id' => $bill->meter_id,
+            'transaction_id' => 'TXN-CONFLICT-REPORT',
             'amount' => 200,
             'payment_date' => '2024-06-15',
             'method' => 'Cash',

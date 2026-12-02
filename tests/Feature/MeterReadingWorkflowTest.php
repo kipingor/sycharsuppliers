@@ -6,6 +6,8 @@ use App\Models\Account;
 use App\Models\Billing;
 use App\Models\Meter;
 use App\Models\MeterReading;
+use App\Models\Tariff;
+use App\Models\TariffRate;
 use App\Models\User;
 use App\Services\Billing\BillingService;
 use App\Services\Meter\MeterReadingService;
@@ -46,6 +48,40 @@ class MeterReadingWorkflowTest extends TestCase
             'meter_id' => $meter->id,
             'reading_value' => 125.5,
         ]);
+    }
+
+    public function test_store_rejects_an_unreasonably_high_reading_value(): void
+    {
+        $meter = Meter::factory()->create();
+
+        $this->post(route('meter-readings.store'), [
+            'meter_id' => $meter->id,
+            'reading_value' => 1_000_000,
+            'reading_date' => now()->toDateString(),
+            'reading_type' => 'actual',
+        ])->assertSessionHasErrors('reading_value');
+    }
+
+    public function test_store_rejects_consumption_above_five_times_the_average(): void
+    {
+        $meter = Meter::factory()->create();
+        MeterReading::factory()->create([
+            'meter_id' => $meter->id,
+            'reading_value' => 100,
+            'reading_date' => now()->subMonths(2)->toDateString(),
+        ]);
+        MeterReading::factory()->create([
+            'meter_id' => $meter->id,
+            'reading_value' => 110,
+            'reading_date' => now()->subMonth()->toDateString(),
+        ]);
+
+        $this->post(route('meter-readings.store'), [
+            'meter_id' => $meter->id,
+            'reading_value' => 161,
+            'reading_date' => now()->toDateString(),
+            'reading_type' => 'actual',
+        ])->assertSessionHasErrors('reading_value');
     }
 
     public function test_bulk_create_page_is_available(): void
@@ -127,8 +163,27 @@ class MeterReadingWorkflowTest extends TestCase
 
     public function test_generate_bill_from_reading_creates_an_account_bill(): void
     {
+        config(['billing.cache.enabled' => false]);
         $account = Account::factory()->create();
         $meter = Meter::factory()->for($account)->create();
+        $tariff = Tariff::create([
+            'name' => 'Meter reading workflow tariff',
+            'code' => 'READING-WORKFLOW',
+            'type' => 'tiered',
+            'meter_type' => 'individual',
+            'status' => 'active',
+            'is_default' => true,
+            'effective_from' => '2024-01-01',
+            'fixed_charge' => 0,
+            'tax_rate' => 0,
+        ]);
+        TariffRate::create([
+            'tariff_id' => $tariff->id,
+            'tier_number' => 1,
+            'min_units' => 0,
+            'max_units' => null,
+            'rate_per_unit' => 2,
+        ]);
 
         MeterReading::factory()->create([
             'meter_id' => $meter->id,
@@ -147,15 +202,12 @@ class MeterReadingWorkflowTest extends TestCase
         $response = $this->from(route('meter-readings.create'))
             ->post(route('meter-readings.generate-bill', $reading));
 
-        if ($response->getSession()->has('error')) {
-            $this->markTestSkipped('Bill generation requires a configured tariff: ' . $response->getSession()->get('error'));
-        }
-
         $response->assertRedirect(route('meter-readings.create'));
         $this->assertDatabaseHas('billings', [
             'account_id' => $account->id,
             'billing_period' => $reading->reading_date->format('Y-m'),
         ]);
-        $this->assertInstanceOf(Billing::class, Billing::first());
+        $billing = Billing::query()->where('account_id', $account->id)->firstOrFail();
+        $this->assertSame(200.0, (float) $billing->total_amount);
     }
 }

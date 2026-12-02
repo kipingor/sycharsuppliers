@@ -4,9 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { formatCurrency } from '@/lib/utils';
-import { SharedData, type BreadcrumbItem, type User } from '@/types';
+import { SharedData, type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Activity, AlertCircle, CreditCard, Download, FileText, Gauge, Plus, TrendingUp, Users } from 'lucide-react';
+import { Activity, AlertCircle, ArrowUpRight, CreditCard, Download, FileText, Gauge, Plus, TrendingUp, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -44,11 +44,11 @@ type ActivityItem = {
 type AccountSummary = { active: number; suspended: number; inactive: number };
 
 interface DashboardProps {
-    user: User;
     metrics: Metrics;
     chartData: ChartData;
     recentActivity: ActivityItem[];
     accountSummary: AccountSummary;
+    overdueAccounts: OverdueAccount[];
     period: string;
     can: {
         downloadReadingList: boolean;
@@ -58,6 +58,15 @@ interface DashboardProps {
         viewAccounts: boolean;
     };
 }
+
+type OverdueAccount = {
+    id: number;
+    name: string;
+    accountNumber: string;
+    overdueAmount: number;
+    oldestDueDate: string;
+    href: string;
+};
 
 const statusColors: Record<string, string> = {
     paid: 'bg-lime-100 text-lime-700 dark:bg-lime-900/30 dark:text-lime-300',
@@ -69,15 +78,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function Dashboard() {
-    const { user, metrics, chartData, recentActivity, accountSummary, period, can } = usePage<SharedData & DashboardProps>().props;
-
-    const greeting = (() => {
-        const h = new Date().getHours();
-        if (h < 12) return 'Good morning';
-        if (h < 17) return 'Good afternoon';
-        if (h < 20) return 'Good evening';
-        return 'Good night';
-    })();
+    const { metrics, chartData, recentActivity, accountSummary, overdueAccounts, period, can } = usePage<SharedData & DashboardProps>().props;
 
     const changePeriod = (value: string) => {
         router.get(
@@ -143,10 +144,8 @@ export default function Dashboard() {
                 {/* Header */}
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
-                            {greeting}, {user.name.split(' ')[0]} 👋
-                        </h1>
-                        <p className="text-muted-foreground mt-0.5 text-sm">Here's what's happening with Sychar Water Billing.</p>
+                        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white">Collection desk</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">Prioritize overdue bills and move account follow-up forward.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Select value={period} onValueChange={changePeriod}>
@@ -167,6 +166,79 @@ export default function Dashboard() {
                         )}
                     </div>
                 </div>
+
+                {can.viewAccounts && can.viewReports && (
+                    <Card className="overflow-hidden" aria-labelledby="collection-focus-title">
+                        <CardContent className="grid min-w-0 p-0 md:grid-cols-[minmax(0,1.6fr)_minmax(240px,0.8fr)]">
+                            <div className="min-w-0 p-5 sm:p-6">
+                                <div className="flex items-start justify-between gap-4">
+                                    <div>
+                                        <h2 id="collection-focus-title" className="text-base font-semibold">
+                                            Accounts to follow up
+                                        </h2>
+                                        <p className="text-muted-foreground mt-1 text-sm">Largest overdue balances first</p>
+                                    </div>
+                                    {overdueAccounts.length > 0 && <span className="text-muted-foreground shrink-0 text-xs">Top 5</span>}
+                                </div>
+
+                                {overdueAccounts.length > 0 ? (
+                                    <div className="mt-3 divide-y">
+                                        {overdueAccounts.map((account) => (
+                                            <div key={account.id} className="flex items-center justify-between gap-4 py-3">
+                                                <Link
+                                                    href={account.href}
+                                                    aria-label={`Review ${account.name}, overdue ${formatCurrency(account.overdueAmount)}`}
+                                                    className="group hover:text-primary flex min-w-0 flex-1 items-center justify-between gap-3 transition-colors"
+                                                >
+                                                    <span className="min-w-0">
+                                                        <span className="block truncate text-sm font-medium">{account.name}</span>
+                                                        <span className="text-muted-foreground mt-0.5 block text-xs">
+                                                            {account.accountNumber} · Oldest bill due {account.oldestDueDate}
+                                                        </span>
+                                                    </span>
+                                                    <ArrowUpRight size={16} className="text-muted-foreground shrink-0" aria-hidden="true" />
+                                                </Link>
+                                                <div className="flex shrink-0 items-center gap-2">
+                                                    <span className="text-sm font-semibold tabular-nums">
+                                                        {formatCurrency(account.overdueAmount)}
+                                                    </span>
+                                                    <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs">
+                                                        <Link
+                                                            href={route('payments.create', { account_id: account.id })}
+                                                            aria-label={`Record payment for ${account.name}`}
+                                                        >
+                                                            Record
+                                                        </Link>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-muted-foreground bg-muted/50 mt-6 rounded-md px-4 py-6 text-center text-sm">
+                                        No overdue accounts need follow-up.
+                                    </p>
+                                )}
+                            </div>
+
+                            <aside className="bg-muted/30 border-t p-5 sm:p-6 md:border-t-0 md:border-l">
+                                <p className="text-muted-foreground text-xs font-medium">Overdue balance</p>
+                                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{formatCurrency(metrics.overdueAmount)}</p>
+                                <p className="text-muted-foreground mt-1 text-sm">Across {metrics.overdueCount} overdue bills</p>
+                                <div className="mt-5 flex flex-wrap gap-2">
+                                    {can.createPayments && (
+                                        <Button asChild size="sm">
+                                            <Link href={route('payments.create')}>Record payment</Link>
+                                        </Button>
+                                    )}
+                                    <Button asChild variant="outline" size="sm">
+                                        <Link href={route('reports.debtors')}>Debtor report</Link>
+                                    </Button>
+                                </div>
+                            </aside>
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* KPI Cards */}
                 <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

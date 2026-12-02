@@ -33,6 +33,7 @@ class HistoricalRateReviewCommandTest extends TestCase
             'billing_period' => '2020-04',
             'total_amount' => 500,
             'amount_due' => 500,
+            'status' => 'pending',
         ]);
         $detail = BillingDetail::create([
             'billing_id' => $billing->id,

@@ -7,6 +7,8 @@ use App\Models\Account;
 use App\Models\Billing;
 use App\Models\Meter;
 use App\Models\MeterReading;
+use App\Models\Tariff;
+use App\Models\TariffRate;
 use App\Services\Billing\BillingService;
 use App\Services\Billing\StatementGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,8 +30,29 @@ class BillingToStatementFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        config(['billing.cache.enabled' => false]);
         $this->billingService = app(BillingService::class);
         $this->statementGenerator = app(StatementGenerator::class);
+
+        $tariff = Tariff::create([
+            'name' => 'Statement flow test tariff',
+            'code' => 'STATEMENT-FLOW-TEST',
+            'type' => 'tiered',
+            'meter_type' => 'individual',
+            'status' => 'active',
+            'is_default' => true,
+            'effective_from' => '2024-01-01',
+            'fixed_charge' => 0,
+            'tax_rate' => 0,
+        ]);
+        TariffRate::create([
+            'tariff_id' => $tariff->id,
+            'tier_number' => 1,
+            'min_units' => 0,
+            'max_units' => null,
+            'rate_per_unit' => 2,
+        ]);
     }
 
     #[Test]

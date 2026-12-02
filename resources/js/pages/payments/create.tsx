@@ -31,6 +31,7 @@ interface PaymentMethod {
 interface CreatePaymentPageProps {
     accounts: Account[];
     paymentMethods: PaymentMethod[];
+    selectedAccountId: number | null;
     can: {
         create: boolean;
     };
@@ -50,12 +51,12 @@ const defaultPaymentMethods: PaymentMethod[] = [
 ];
 
 export default function CreatePayment() {
-    const { accounts, paymentMethods, can } = usePage<SharedData & CreatePaymentPageProps>().props;
-    
+    const { accounts, paymentMethods, selectedAccountId, can } = usePage<SharedData & CreatePaymentPageProps>().props;
+
     const methods = paymentMethods && paymentMethods.length > 0 ? paymentMethods : defaultPaymentMethods;
-    
+
     const { data, setData, post, processing, errors } = useForm({
-        account_id: '',
+        account_id: selectedAccountId === null ? '' : String(selectedAccountId),
         payment_date: new Date().toISOString().split('T')[0],
         amount: '',
         method: '',
@@ -74,13 +75,13 @@ export default function CreatePayment() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Record Payment" />
-            
+
             <div className="max-w-3xl mx-auto py-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Record New Payment</CardTitle>
                         <CardDescription>
-                            Record a payment received from an account. The system will automatically 
+                            Record a payment received from an account. The system will automatically
                             allocate the payment to outstanding bills.
                         </CardDescription>
                     </CardHeader>
@@ -253,7 +254,7 @@ export default function CreatePayment() {
                             <Alert>
                                 <AlertCircle className="h-4 w-4" />
                                 <AlertDescription>
-                                    After recording, the payment will be automatically allocated to the 
+                                    After recording, the payment will be automatically allocated to the
                                     oldest outstanding bills for this account.
                                 </AlertDescription>
                             </Alert>
@@ -264,8 +265,8 @@ export default function CreatePayment() {
                                         Cancel
                                     </Button>
                                 </Link>
-                                <Button 
-                                    type="submit" 
+                                <Button
+                                    type="submit"
                                     disabled={!can.create || processing}
                                 >
                                     {processing ? 'Recording...' : 'Record Payment'}

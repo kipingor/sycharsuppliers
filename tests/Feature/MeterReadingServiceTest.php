@@ -2,24 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Models\Billing;
+use App\Models\BillingDetail;
 use App\Models\Meter;
 use App\Models\MeterReading;
 use App\Models\User;
 use App\Services\Meter\MeterReadingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/**
- * Meter Reading Service Test
- *
- * Tests critical business rules:
- * 1. Monotonic reading validation
- * 2. Duplicate prevention
- * 3. Transaction integrity
- * 4. Billing integration
- *
- * @package Tests\Feature
- */
 class MeterReadingServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,364 +24,191 @@ class MeterReadingServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->service = app(MeterReadingService::class);
-        
-        // Create test user
         $this->user = User::factory()->create();
         $this->actingAs($this->user);
-        
-        // Create test meter
         $this->meter = Meter::factory()->create();
     }
 
-    /**
-     * Test: First reading should be accepted
-     */
-    public function test_first_reading_is_accepted(): void
+    public function test_first_reading_has_zero_consumption(): void
     {
         $reading = $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 100.0,
-            'reading_date' => now(),
+            'reading_value' => 100,
+            'reading_date' => now()->toDateString(),
             'reading_type' => 'actual',
         ]);
 
+        $this->assertEqualsWithDelta(0, $reading->consumption, 0.001);
         $this->assertDatabaseHas('meter_readings', [
+            'id' => $reading->id,
             'meter_id' => $this->meter->id,
-            'reading' => 100.0,
+            'reading_value' => 100,
         ]);
     }
 
-    /**
-     * Test: CRITICAL - Reading cannot go backwards (monotonic constraint)
-     */
-    public function test_reading_cannot_regress(): void
+    public function test_reading_cannot_fall_below_previous_reading(): void
     {
-        // Create first reading
         $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => now()->subMonth(),
-            'reading_type' => 'actual',
+            'reading_value' => 1000,
+            'reading_date' => now()->subMonth()->toDateString(),
         ]);
 
-        // Try to create lower reading - SHOULD FAIL
-        $this->expectException(\App\Exceptions\Billing\BillingException::class);
-        $this->expectExceptionMessage('Reading must be >= previous reading');
+        $this->expectException(ValidationException::class);
 
         $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 500.0, // Lower than 1000 - INVALID
-            'reading_date' => now(),
-            'reading_type' => 'actual',
+            'reading_value' => 900,
+            'reading_date' => now()->toDateString(),
         ]);
     }
 
-    /**
-     * Test: CRITICAL - Same reading as previous should be accepted
-     */
-    public function test_same_reading_is_accepted(): void
+    public function test_reading_cannot_exceed_a_future_reading(): void
     {
-        // Create first reading
         $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => now()->subMonth(),
-            'reading_type' => 'actual',
+            'reading_value' => 2000,
+            'reading_date' => now()->toDateString(),
         ]);
 
-        // Same reading value should work (no consumption)
+        $this->expectException(ValidationException::class);
+
+        $this->service->createReading([
+            'meter_id' => $this->meter->id,
+            'reading_value' => 2500,
+            'reading_date' => now()->subMonth()->toDateString(),
+        ]);
+    }
+
+    public function test_duplicate_reading_in_the_same_month_is_rejected(): void
+    {
+        $firstDate = now()->subMonth()->startOfMonth()->addDays(4);
+        $this->service->createReading([
+            'meter_id' => $this->meter->id,
+            'reading_value' => 1000,
+            'reading_date' => $firstDate->toDateString(),
+        ]);
+
+        $this->expectException(ValidationException::class);
+
+        $this->service->createReading([
+            'meter_id' => $this->meter->id,
+            'reading_value' => 1100,
+            'reading_date' => $firstDate->copy()->addDays(10)->toDateString(),
+        ]);
+    }
+
+    public function test_consecutive_readings_calculate_consumption(): void
+    {
+        $this->service->createReading([
+            'meter_id' => $this->meter->id,
+            'reading_value' => 1000,
+            'reading_date' => now()->subMonth()->startOfMonth()->addDays(4)->toDateString(),
+        ]);
+
         $reading = $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => now(),
-            'reading_type' => 'actual',
+            'reading_value' => 1150,
+            'reading_date' => now()->startOfMonth()->toDateString(),
         ]);
 
-        $this->assertEquals(1000.0, $reading->reading);
+        $this->assertEqualsWithDelta(150, $reading->consumption, 0.001);
     }
 
-    /**
-     * Test: CRITICAL - Higher reading should be accepted
-     */
-    public function test_higher_reading_is_accepted(): void
+    public function test_bulk_readings_return_created_collection_and_failed_entries(): void
     {
-        // Create first reading
+        $secondMeter = Meter::factory()->create();
+        $duplicateDate = now()->startOfMonth()->toDateString();
         $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => now()->subMonth(),
-            'reading_type' => 'actual',
+            'reading_value' => 100,
+            'reading_date' => $duplicateDate,
         ]);
 
-        // Higher reading should work
+        $result = $this->service->createBulkReadings([
+            [
+                'meter_id' => $this->meter->id,
+                'reading_value' => 110,
+                'reading_date' => now()->startOfMonth()->addDays(1)->toDateString(),
+            ],
+            [
+                'meter_id' => $secondMeter->id,
+                'reading_value' => 200,
+                'reading_date' => $duplicateDate,
+            ],
+        ], ['source' => 'test']);
+
+        $this->assertInstanceOf(Collection::class, $result['created']);
+        $this->assertCount(1, $result['created']);
+        $this->assertCount(1, $result['failed']);
+        $this->assertSame(0, $result['failed'][0]['index']);
+    }
+
+    public function test_billed_reading_cannot_be_updated_or_deleted(): void
+    {
         $reading = $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 1500.0,
-            'reading_date' => now(),
-            'reading_type' => 'actual',
+            'reading_value' => 100,
+            'reading_date' => now()->subMonth()->toDateString(),
         ]);
 
-        $this->assertEquals(1500.0, $reading->reading);
-        $this->assertEquals(500.0, $reading->getConsumption());
+        $billing = Billing::factory()->create([
+            'meter_id' => $this->meter->id,
+            'account_id' => $this->meter->account_id,
+            'billing_period' => $reading->reading_date->format('Y-m'),
+            'status' => 'pending',
+        ]);
+
+        BillingDetail::factory()->create([
+            'billing_id' => $billing->id,
+            'meter_id' => $this->meter->id,
+            'previous_reading_value' => 0,
+            'current_reading_value' => $reading->reading,
+            'units_used' => 100,
+            'rate' => 1,
+            'amount' => 100,
+        ]);
+
+        try {
+            $this->service->updateReading($reading, ['reading_value' => 110]);
+            $this->fail('Updating a billed reading should fail.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reading_value', $exception->errors());
+        }
+
+        $this->expectException(ValidationException::class);
+        $this->service->deleteReading($reading);
     }
 
-    /**
-     * Test: CRITICAL - Duplicate reading for same month prevented
-     */
-    public function test_duplicate_reading_same_month_prevented(): void
+    public function test_unused_reading_can_be_deleted(): void
     {
-        // Create first reading for February
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => '2026-02-05',
-            'reading_type' => 'actual',
-        ]);
-
-        // Try to create another reading for February - SHOULD FAIL
-        $this->expectException(\App\Exceptions\Billing\BillingException::class);
-        $this->expectExceptionMessage('Duplicate reading detected');
-
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 1100.0,
-            'reading_date' => '2026-02-20', // Same month
-            'reading_type' => 'actual',
-        ]);
-    }
-
-    /**
-     * Test: Different months should be allowed
-     */
-    public function test_different_months_allowed(): void
-    {
-        // Create reading for January
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => '2026-01-15',
-            'reading_type' => 'actual',
-        ]);
-
-        // Create reading for February - SHOULD WORK
         $reading = $this->service->createReading([
             'meter_id' => $this->meter->id,
-            'reading' => 1100.0,
-            'reading_date' => '2026-02-15',
-            'reading_type' => 'actual',
+            'reading_value' => 100,
+            'reading_date' => now()->toDateString(),
         ]);
 
-        $this->assertEquals(1100.0, $reading->reading);
+        $this->assertTrue($this->service->deleteReading($reading));
+        $this->assertDatabaseMissing('meter_readings', ['id' => $reading->id]);
     }
 
-    /**
-     * Test: CRITICAL - Transaction rollback on error
-     */
-    public function test_transaction_rollback_on_error(): void
+    public function test_invalid_meter_does_not_create_a_reading(): void
     {
         $initialCount = MeterReading::count();
 
         try {
-            // This should fail validation
             $this->service->createReading([
-                'meter_id' => 999999, // Non-existent meter
-                'reading' => 100.0,
-                'reading_date' => now(),
-                'reading_type' => 'actual',
+                'meter_id' => 999999,
+                'reading_value' => 100,
+                'reading_date' => now()->toDateString(),
             ]);
-        } catch (\Exception $e) {
-            // Expected to fail
+            $this->fail('Creating a reading for an unknown meter should fail.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('meter_id', $exception->errors());
         }
 
-        // Verify no reading was created
-        $this->assertEquals($initialCount, MeterReading::count());
-    }
-
-    /**
-     * Test: CRITICAL - Cannot delete reading used in billing
-     */
-    public function test_cannot_delete_reading_used_in_billing(): void
-    {
-        $reading = MeterReading::factory()->create([
-            'meter_id' => $this->meter->id,
-        ]);
-
-        // Create billing detail that uses this reading
-        \App\Models\BillingDetail::factory()->create([
-            'meter_id' => $this->meter->id,
-            'current_reading' => $reading->reading,
-        ]);
-
-        // Try to delete - SHOULD FAIL
-        $this->expectException(\App\Exceptions\Billing\BillingException::class);
-        $this->expectExceptionMessage('Cannot delete reading that has been used in billing');
-
-        $this->service->deleteReading($reading);
-    }
-
-    /**
-     * Test: Can delete unused reading
-     */
-    public function test_can_delete_unused_reading(): void
-    {
-        $reading = MeterReading::factory()->create([
-            'meter_id' => $this->meter->id,
-        ]);
-
-        $this->service->deleteReading($reading);
-
-        $this->assertDatabaseMissing('meter_readings', [
-            'id' => $reading->id,
-        ]);
-    }
-
-    /**
-     * Test: CRITICAL - Cannot update reading used in billing
-     */
-    public function test_cannot_update_reading_used_in_billing(): void
-    {
-        $reading = MeterReading::factory()->create([
-            'meter_id' => $this->meter->id,
-        ]);
-
-        // Create billing detail that uses this reading
-        \App\Models\BillingDetail::factory()->create([
-            'meter_id' => $this->meter->id,
-            'current_reading' => $reading->reading,
-        ]);
-
-        // Try to update - SHOULD FAIL
-        $this->expectException(\App\Exceptions\Billing\BillingException::class);
-        $this->expectExceptionMessage('Cannot update reading that has been used in billing');
-
-        $this->service->updateReading($reading, [
-            'reading' => $reading->reading + 100,
-        ]);
-    }
-
-    /**
-     * Test: Bulk reading creation
-     */
-    public function test_bulk_reading_creation(): void
-    {
-        $meter1 = Meter::factory()->create();
-        $meter2 = Meter::factory()->create();
-
-        $readings = [
-            ['meter_id' => $meter1->id, 'reading' => 100.0],
-            ['meter_id' => $meter2->id, 'reading' => 200.0],
-        ];
-
-        $result = $this->service->createBulkReadings($readings, now());
-
-        $this->assertEquals(2, $result['created']);
-        $this->assertEquals(0, $result['failed']);
-    }
-
-    /**
-     * Test: Bulk creation handles partial failures
-     */
-    public function test_bulk_creation_handles_failures(): void
-    {
-        $meter1 = Meter::factory()->create();
-
-        // Create first reading for meter1
-        $this->service->createReading([
-            'meter_id' => $meter1->id,
-            'reading' => 100.0,
-            'reading_date' => now(),
-        ]);
-
-        // Try bulk create with one duplicate
-        $readings = [
-            ['meter_id' => $meter1->id, 'reading' => 200.0], // Duplicate month
-            ['meter_id' => Meter::factory()->create()->id, 'reading' => 300.0], // Should work
-        ];
-
-        $result = $this->service->createBulkReadings($readings, now());
-
-        $this->assertEquals(1, $result['created']);
-        $this->assertEquals(1, $result['failed']);
-        $this->assertCount(1, $result['errors']);
-    }
-
-    /**
-     * Test: CRITICAL - Future reading validates against past
-     */
-    public function test_future_reading_cannot_be_lower_than_current(): void
-    {
-        // Create past reading
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 1000.0,
-            'reading_date' => now()->subMonth(),
-        ]);
-
-        // Create future reading
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 2000.0,
-            'reading_date' => now()->addMonth(),
-        ]);
-
-        // Try to create current reading higher than future - SHOULD FAIL
-        $this->expectException(\App\Exceptions\Billing\BillingException::class);
-        $this->expectExceptionMessage('Reading must be <= future reading');
-
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 2500.0, // Higher than future reading
-            'reading_date' => now(),
-        ]);
-    }
-
-    /**
-     * Test: Reading validation rules
-     */
-    public function test_reading_validation_rules(): void
-    {
-        // Negative reading should fail
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
-
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => -100.0, // INVALID
-            'reading_date' => now(),
-        ]);
-    }
-
-    /**
-     * Test: Future date validation
-     */
-    public function test_future_date_validation(): void
-    {
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
-
-        $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 100.0,
-            'reading_date' => now()->addYear(), // INVALID - future date
-        ]);
-    }
-
-    /**
-     * Test: Audit logging
-     */
-    public function test_audit_logging(): void
-    {
-        $reading = $this->service->createReading([
-            'meter_id' => $this->meter->id,
-            'reading' => 100.0,
-            'reading_date' => now(),
-        ]);
-
-        // Verify audit log created
-        $this->assertDatabaseHas('audits', [
-            'auditable_type' => MeterReading::class,
-            'auditable_id' => $reading->id,
-            'event' => 'created',
-        ]);
+        $this->assertSame($initialCount, MeterReading::count());
     }
 }

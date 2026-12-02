@@ -6,14 +6,13 @@ use App\Models\Account;
 use App\Models\Billing;
 use App\Models\Meter;
 use App\Models\MeterReading;
+use App\Models\Tariff;
+use App\Models\TariffRate;
 use App\Services\Billing\BillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
+use InvalidArgumentException;
 use Tests\TestCase;
 
-/**
- * Test the complete flow: Meter Reading → Billing Generation
- */
 class MeterReadingToBillingFlowTest extends TestCase
 {
     use RefreshDatabase;
@@ -23,200 +22,138 @@ class MeterReadingToBillingFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        config([
+            'billing.cache.enabled' => false,
+            'billing.generation.include_zero_bills' => true,
+        ]);
         $this->billingService = app(BillingService::class);
     }
 
-    #[Test]
-    public function it_creates_billing_from_sequential_meter_readings()
+    public function test_account_bill_contains_each_meter_and_matches_detail_totals(): void
     {
+        $this->createTariff();
         $account = Account::factory()->create();
-        $meter = Meter::factory()->for($account)->create();
+        $meterA = Meter::factory()->for($account)->create();
+        $meterB = Meter::factory()->for($account)->create();
 
-        // Create initial reading
-        $initialReading = MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 1000,
-            'reading_date' => '2025-01-01',
-            'reading_type' => 'actual',
-        ]);
-
-        // Create current reading
-        $currentReading = MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 1050,
-            'reading_date' => '2025-01-31',
-            'reading_type' => 'actual',
-        ]);
-
-        // Generate billing
-        $billing = $this->billingService->generateForAccount($account, '2025-01');
-
-        $this->assertNotNull($billing);
-        $this->assertEquals($account->id, $billing->account_id);
-        $this->assertEquals('2025-01', $billing->billing_period);
-
-        // Verify billing detail has correct consumption
-        $detail = $billing->details()->first();
-        $this->assertNotNull($detail);
-        $this->assertEquals(50, $detail->units); // 1050 - 1000 = 50
-    }
-
-    #[Test]
-    public function it_calculates_consumption_correctly_from_sequential_readings()
-    {
-        $account = Account::factory()->create();
-        $meter = Meter::factory()->for($account)->create();
-
-        // Sequential readings
-        MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 500,
-            'reading_date' => '2024-12-31',
-            'reading_type' => 'actual',
-        ]);
-
-        MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 750,
-            'reading_date' => '2025-01-31',
-            'reading_type' => 'actual',
-        ]);
+        $this->createReading($meterA, 100, '2024-12-31');
+        $this->createReading($meterA, 150, '2025-01-31');
+        $this->createReading($meterB, 200, '2024-12-31');
+        $this->createReading($meterB, 280, '2025-01-31');
 
         $billing = $this->billingService->generateForAccount($account, '2025-01');
-
-        $detail = $billing->details()->first();
-        $this->assertEquals(250, $detail->units); // 750 - 500 = 250
-    }
-
-    #[Test]
-    public function it_handles_multiple_meters_in_billing_generation()
-    {
-        $account = Account::factory()->create();
-        
-        $meter1 = Meter::factory()->for($account)->create();
-        $meter2 = Meter::factory()->for($account)->create();
-
-        // Meter 1 readings
-        MeterReading::factory()->create([
-            'meter_id' => $meter1->id,
-            'reading' => 100,
-            'reading_date' => '2024-12-31',
-            'reading_type' => 'actual',
-        ]);
-        MeterReading::factory()->create([
-            'meter_id' => $meter1->id,
-            'reading' => 150,
-            'reading_date' => '2025-01-31',
-            'reading_type' => 'actual',
-        ]);
-
-        // Meter 2 readings
-        MeterReading::factory()->create([
-            'meter_id' => $meter2->id,
-            'reading' => 200,
-            'reading_date' => '2024-12-31',
-            'reading_type' => 'actual',
-        ]);
-        MeterReading::factory()->create([
-            'meter_id' => $meter2->id,
-            'reading' => 280,
-            'reading_date' => '2025-01-31',
-            'reading_type' => 'actual',
-        ]);
-
-        $billing = $this->billingService->generateForAccount($account, '2025-01');
-
-        $this->assertEquals(2, $billing->details()->count());
-        
         $details = $billing->details;
-        $units1 = $details->where('meter_id', $meter1->id)->first()->units;
-        $units2 = $details->where('meter_id', $meter2->id)->first()->units;
-        
-        $this->assertEquals(50, $units1);  // 150 - 100
-        $this->assertEquals(80, $units2);  // 280 - 200
+
+        $this->assertSame(1, Billing::where('account_id', $account->id)
+            ->where('billing_period', '2025-01')
+            ->count());
+        $this->assertCount(2, $details);
+        $this->assertEqualsWithDelta(50, $details->firstWhere('meter_id', $meterA->id)->units, 0.001);
+        $this->assertEqualsWithDelta(80, $details->firstWhere('meter_id', $meterB->id)->units, 0.001);
+        $this->assertEqualsWithDelta(297, $details->sum('amount'), 0.001);
+        $this->assertEqualsWithDelta($details->sum('amount'), $billing->total_amount, 0.001);
+        $this->assertEqualsWithDelta($billing->total_amount, $billing->amount_due, 0.001);
     }
 
-    #[Test]
-    public function it_ensures_consumption_is_never_negative()
+    public function test_first_reading_has_zero_consumption(): void
     {
+        $this->createTariff();
         $account = Account::factory()->create();
         $meter = Meter::factory()->for($account)->create();
+        $this->createReading($meter, 1000, '2025-01-31');
 
-        // Create readings that would result in negative consumption if not protected
-        MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 1000,
-            'reading_date' => '2025-01-15',
-            'reading_type' => 'actual',
-        ]);
-
-        // Even if a lower reading exists (shouldn't happen in practice due to validation)
-        // the system should protect against negative consumption
-        MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 950,
-            'reading_date' => '2025-01-31',
-            'reading_type' => 'actual',
-        ]);
-
-        // The billing generation should handle this gracefully
-        // (In practice, this would be prevented by validation, but we test the safety mechanism)
         $billing = $this->billingService->generateForAccount($account, '2025-01');
-        
-        // Consumption should be 0, not negative
-        $detail = $billing->details()->first();
-        $this->assertGreaterThanOrEqual(0, $detail->units);
+        $detail = $billing->details()->firstOrFail();
+
+        $this->assertEqualsWithDelta(0, $detail->units, 0.001);
+        $this->assertEqualsWithDelta(1000, $detail->previous_reading_value, 0.001);
     }
 
-    #[Test]
-    public function it_handles_first_billing_with_no_previous_reading()
+    public function test_billing_uses_the_latest_reading_for_the_period(): void
     {
+        $this->createTariff();
         $account = Account::factory()->create();
         $meter = Meter::factory()->for($account)->create();
-
-        // Only current reading, no previous
-        MeterReading::factory()->create([
-            'meter_id' => $meter->id,
-            'reading' => 1000,
-            'reading_date' => '2025-01-31',
-            'reading_type' => 'actual',
-        ]);
+        $this->createReading($meter, 50, '2024-12-31');
+        $this->createReading($meter, 100, '2025-01-05');
+        $this->createReading($meter, 150, '2025-01-15');
+        $this->createReading($meter, 250, '2025-01-31');
 
         $billing = $this->billingService->generateForAccount($account, '2025-01');
+        $detail = $billing->details()->firstOrFail();
 
-        $detail = $billing->details()->first();
-        // First billing should have 0 consumption (uses current reading as starting point)
-        $this->assertEquals(0, $detail->units);
+        $this->assertEqualsWithDelta(250, $detail->current_reading_value, 0.001);
+        $this->assertEqualsWithDelta(200, $detail->units, 0.001);
     }
 
-    #[Test]
-    public function billing_total_matches_sum_of_details()
+    public function test_negative_reading_difference_is_billed_as_zero_consumption(): void
     {
+        $this->createTariff();
         $account = Account::factory()->create();
-        
-        $meter1 = Meter::factory()->for($account)->create();
-        $meter2 = Meter::factory()->for($account)->create();
+        $meter = Meter::factory()->for($account)->create();
+        $this->createReading($meter, 1000, '2024-12-31');
+        $this->createReading($meter, 950, '2025-01-31');
 
-        // Create readings for both meters
-        foreach ([$meter1, $meter2] as $meter) {
-            MeterReading::factory()->create([
-                'meter_id' => $meter->id,
-                'reading' => 100,
-                'reading_date' => '2024-12-31',
-                'reading_type' => 'actual',
-            ]);
-            MeterReading::factory()->create([
-                'meter_id' => $meter->id,
-                'reading' => 200,
-                'reading_date' => '2025-01-31',
-                'reading_type' => 'actual',
-            ]);
+        $billing = $this->billingService->generateForAccount($account, '2025-01');
+        $detail = $billing->details()->firstOrFail();
+
+        $this->assertEqualsWithDelta(0, $detail->units, 0.001);
+    }
+
+    public function test_second_active_bill_for_the_same_account_period_is_rejected(): void
+    {
+        $this->createTariff();
+        $account = Account::factory()->create();
+        $meter = Meter::factory()->for($account)->create();
+        $this->createReading($meter, 100, '2025-01-31');
+
+        $this->billingService->generateForAccount($account, '2025-01');
+
+        try {
+            $this->billingService->generateForAccount($account, '2025-01');
+            $this->fail('A second active bill for an account-period should be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertStringContainsString('Bill already exists', $exception->getMessage());
         }
 
-        $billing = $this->billingService->generateForAccount($account, '2025-01');
+        $this->assertSame(1, Billing::where('account_id', $account->id)
+            ->where('billing_period', '2025-01')
+            ->count());
+    }
 
-        $sumOfDetails = $billing->details()->sum('amount');
-        $this->assertEquals($billing->total_amount, $sumOfDetails);
+    private function createTariff(): Tariff
+    {
+        $tariff = Tariff::create([
+            'name' => 'Billing flow test tariff',
+            'code' => 'BILLING-FLOW-TEST',
+            'type' => 'tiered',
+            'meter_type' => 'individual',
+            'status' => 'active',
+            'is_default' => true,
+            'effective_from' => '2024-01-01',
+            'fixed_charge' => 5,
+            'tax_rate' => 10,
+        ]);
+
+        TariffRate::create([
+            'tariff_id' => $tariff->id,
+            'tier_number' => 1,
+            'min_units' => 0,
+            'max_units' => null,
+            'rate_per_unit' => 2,
+        ]);
+
+        return $tariff;
+    }
+
+    private function createReading(Meter $meter, float $value, string $date): MeterReading
+    {
+        return MeterReading::factory()->create([
+            'meter_id' => $meter->id,
+            'reading_value' => $value,
+            'reading_date' => $date,
+            'reading_type' => 'actual',
+        ]);
     }
 }
-

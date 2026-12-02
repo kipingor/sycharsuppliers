@@ -59,20 +59,24 @@ class BillingService
             throw new \InvalidArgumentException('Account has no active meters');
         }
 
-        // Check for duplicate bill
-        if (config('billing.generation.prevent_duplicates', true)) {
-            $existing = Billing::where('account_id', $account->id)
-                ->where('billing_period', $billingPeriod)
-                ->whereNotIn('status', ['voided'])
-                ->first();
-
-            if ($existing) {
-                throw new \InvalidArgumentException("Bill already exists for this period (Bill #{$existing->id})");
-            }
-        }
-
         DB::beginTransaction();
         try {
+            Account::query()
+                ->whereKey($account->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (config('billing.generation.prevent_duplicates', true)) {
+                $existing = Billing::where('account_id', $account->id)
+                    ->where('billing_period', $billingPeriod)
+                    ->whereNotIn('status', ['voided'])
+                    ->first();
+
+                if ($existing) {
+                    throw new \InvalidArgumentException("Bill already exists for this period (Bill #{$existing->id})");
+                }
+            }
+
             // Create billing record
             $periodDate = Carbon::createFromFormat('Y-m', $billingPeriod);
             $dueDate = now()->addDays((int) config('billing.generation.due_days', 14));
