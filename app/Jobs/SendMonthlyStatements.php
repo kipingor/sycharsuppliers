@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Emails last month's statement to every active account with an email.
+ * Emails last month's statement to every active account with an email, and to
+ * accounts suspended within the last two months.
  * Scheduled for the 5th, so payments made after the 28th's bills are shown.
  */
 class SendMonthlyStatements implements ShouldQueue
@@ -31,7 +32,12 @@ class SendMonthlyStatements implements ShouldQueue
         $failed = 0;
 
         Account::query()
-            ->where('status', 'active')
+            ->where(fn ($q) => $q->where('status', 'active')
+                // Suspended accounts still owe money, until two months into the suspension.
+                // No suspended_at (older records) means we can't tell, so they still get one.
+                ->orWhere(fn ($q) => $q->where('status', 'suspended')
+                    ->where(fn ($q) => $q->whereNull('suspended_at')
+                        ->orWhere('suspended_at', '>=', now()->subMonthsNoOverflow(2)))))
             ->whereNotNull('email')
             ->where('email', '!=', '')
             ->each(function (Account $account) use ($generator, $start, $end, $month, &$sent, &$failed) {

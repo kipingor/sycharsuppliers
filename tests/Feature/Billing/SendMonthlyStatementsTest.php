@@ -42,4 +42,18 @@ class SendMonthlyStatementsTest extends TestCase
 
         $this->assertStringContainsString('Account Statement', $html);
     }
+
+    public function test_suspended_accounts_get_statements_only_for_two_months(): void
+    {
+        Mail::fake();
+        $this->travelTo('2027-01-05 06:00:00');
+
+        Account::factory()->create(['email' => 'recent@example.com', 'status' => 'suspended', 'suspended_at' => '2026-12-01']);
+        Account::factory()->create(['email' => 'long@example.com', 'status' => 'suspended', 'suspended_at' => '2026-10-01']);
+
+        app()->call([new SendMonthlyStatements(), 'handle']);
+
+        Mail::assertSent(AccountStatement::class, 1);
+        Mail::assertSent(AccountStatement::class, fn (AccountStatement $mail) => $mail->hasTo('recent@example.com'));
+    }
 }
