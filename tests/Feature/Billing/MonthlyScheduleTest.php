@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class MonthlyScheduleTest extends TestCase
 {
-    public function test_monthly_billing_runs_for_the_month_that_just_ended(): void
+    public function test_monthly_billing_runs_the_day_after_readings_for_that_month(): void
     {
         $this->artisan('schedule:list')->assertSuccessful();
 
@@ -16,12 +16,12 @@ class MonthlyScheduleTest extends TestCase
         $statements = $events->first(fn ($e) => $e->description === 'send:monthly-statements');
 
         $this->assertNotNull($billing);
-        $this->assertStringContainsString(now()->subMonthNoOverflow()->format('Y-m'), $billing->command);
-        $this->assertSame('0 2 5 * *', $billing->expression);
+        $this->assertStringContainsString(now()->format('Y-m'), $billing->command);
+        $this->assertSame('0 2 28 * *', $billing->expression);
 
         // Statements must run after billing, never in the same slot.
         $this->assertNotNull($statements);
-        $this->assertSame('0 6 5 * *', $statements->expression);
+        $this->assertSame('0 6 28 * *', $statements->expression);
     }
 
     public function test_monthly_statement_batch_is_skipped_while_bills_send_their_own_statements(): void

@@ -22,8 +22,8 @@ class SendMonthlyStatements implements ShouldQueue
         StatementPdfGenerator $pdfGenerator,
         StatementSender $sender
     ): void {
-        $periodStart = now()->subMonthNoOverflow()->startOfMonth();
-        $periodEnd   = now()->subMonthNoOverflow()->endOfMonth();
+        $periodStart = now()->startOfMonth(); // runs on the 28th, right after that month's bills
+        $periodEnd   = now()->endOfMonth();
 
         Account::query()
             ->where('status', 'active')
