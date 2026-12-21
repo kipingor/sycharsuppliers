@@ -63,4 +63,19 @@ class EstimatedReadingRulesTest extends TestCase
         // December is billed from 150, not 110, so the 40 over-billed units are not charged twice.
         $this->assertSame(150.0, $this->call('highestEstimateBefore', $meter, '2026-12'));
     }
+
+    public function test_estimated_reading_is_saved_with_its_value(): void
+    {
+        $meter = Meter::factory()->create();
+        $this->reading($meter, '2026-11-27', 100, 'actual');
+        $previous = MeterReading::where('meter_id', $meter->id)->first();
+
+        config(['billing.estimation.method' => 'last_reading']);
+        $service = app(BillingService::class);
+        $estimate = (new \ReflectionMethod($service, 'estimateReading'))
+            ->invoke($service, $meter, $previous, Carbon::create(2026, 12, 1));
+
+        $this->assertEquals(100, (float) $estimate->fresh()->reading_value);
+        $this->assertTrue($estimate->fresh()->isEstimated());
+    }
 }

@@ -304,7 +304,7 @@ class BillingService
     {
         return (float) MeterReading::where('meter_id', $meter->id)
             ->where('reading_date', '<', $periodDate->copy()->startOfMonth())
-            ->where('reading_type', 'estimated')
+            ->estimated() // stored as legacy 'automatic'
             ->get()
             ->max('reading_value');
     }
@@ -329,7 +329,7 @@ class BillingService
         // Create estimated reading
         $reading = MeterReading::create([
             'meter_id' => $meter->id,
-            'reading' => $estimatedValue,
+            'reading_value' => $estimatedValue, // 'reading' is not fillable and was silently dropped
             'reading_date' => $periodDate->copy()->endOfMonth()->toDateString(),
             'reading_type' => 'estimated',
             'consumption' => max(0, $estimatedValue - $previousValue),
