@@ -48,6 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Apply credit note to a specific bill (POST from billing show page)
         Route::post('/{billing}/credit-notes', [CreditNoteController::class, 'store'])
+            ->middleware('role_or_permission:admin|manage-bills')
             ->name('credit-notes.store');
     });
 
@@ -129,7 +130,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ========================================
     // Credit notes list
 
-    Route::prefix('credit-notes')->name('credit-notes.')->group(function () {
+    Route::prefix('credit-notes')->name('credit-notes.')->middleware('role_or_permission:admin|manage-bills')->group(function () {
         Route::get('/apply', [CreditNoteController::class, 'applyForm'])->name('apply');
         Route::post('/apply', [CreditNoteController::class, 'applyBulk'])->name('apply-bulk');
         Route::get('/', [CreditNoteController::class, 'index'])->name('index');

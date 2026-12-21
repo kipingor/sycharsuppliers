@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'mobile.staff' => EnsureMobileStaff::class,
             'mobile.customer' => EnsureMobileCustomer::class,
+            'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
         ]);
 
         $middleware->web(append: [

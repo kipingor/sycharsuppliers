@@ -2,38 +2,36 @@
 
 namespace App\Policies;
 
+use App\Models\Account;
 use App\Models\User;
 
 class AccountPolicy
 {
-    /**
-     * Create a new policy instance.
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    /**
-     * Determine whether the user can view any billings.
-     */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('admin') || $user->hasRole('manager');
+        return $user->hasRole(['admin', 'manager', 'accountant']);
     }
 
+    public function view(User $user, Account $account): bool
+    {
+        return $this->viewAny($user);
+    }
 
-    /**
-     * Determine whether the user can create billings.
-     */
     public function create(User $user): bool
+    {
+        return $user->hasRole(['admin', 'accountant']);
+    }
+
+    public function update(User $user, Account $account): bool
+    {
+        return $user->hasRole(['admin', 'accountant']);
+    }
+
+    public function delete(User $user, Account $account): bool
     {
         return $user->hasRole('admin');
     }
 
-    /**
-     * Determine whether the user can create billings.
-     */
     public function generateFromResidents(User $user): bool
     {
         return $user->hasRole('admin');

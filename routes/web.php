@@ -55,7 +55,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // ── Reports ──────────────────────────────────────────────────────────────
-    Route::prefix('reports')->name('reports.')->group(function () {
+    Route::prefix('reports')->name('reports.')->middleware('role_or_permission:admin|accountant|view-reports')->group(function () {
         Route::get('/',              [ReportsController::class, 'index'])->name('index');
         Route::get('/tax',           [ReportsController::class, 'taxReport'])->name('tax');
         Route::get('/tax/download',  [ReportsController::class, 'downloadTaxReport'])->name('tax.download');

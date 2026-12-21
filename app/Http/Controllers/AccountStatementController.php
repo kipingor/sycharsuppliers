@@ -18,6 +18,7 @@ class AccountStatementController extends Controller
     // ── Show the statement page (preview + controls) ───────────────────────
     public function show(Request $request, Account $account)
     {
+        $this->authorize('view', $account);
         $request->validate([
             'start' => 'nullable|date',
             'end'   => 'nullable|date|after_or_equal:start',
@@ -39,6 +40,7 @@ class AccountStatementController extends Controller
     // ── Download PDF ───────────────────────────────────────────────────────
     public function download(Request $request, Account $account)
     {
+        $this->authorize('view', $account);
         $request->validate([
             'start' => 'nullable|date',
             'end'   => 'nullable|date|after_or_equal:start',
@@ -55,6 +57,7 @@ class AccountStatementController extends Controller
     // ── Email statement ────────────────────────────────────────────────────
     public function send(Request $request, Account $account)
     {
+        $this->authorize('view', $account);
         $request->validate([
             'email' => 'required|email',
             'start' => 'nullable|date',
