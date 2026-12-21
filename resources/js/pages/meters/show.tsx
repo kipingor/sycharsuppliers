@@ -220,7 +220,7 @@ export default function MeterShow() {
                                     <div>
                                         <p className="text-xs text-gray-500">Account Name</p>
                                         <Link 
-                                            href={route('residents.show', meter.account.id)}
+                                            href={route('accounts.show', meter.account.id)}
                                             className="font-medium text-blue-600 hover:underline"
                                         >
                                             {meter.account.name}

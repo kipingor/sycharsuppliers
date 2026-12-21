@@ -78,7 +78,7 @@ class ResidentController extends Controller
         $this->authorize('view', $resident);
         
         return Inertia::render('residents/show', [
-            'resident' => $resident,
+            'resident' => $resident->load(['meters:id,resident_id,account_id,meter_number,status', 'meters.account:id,name,account_number']),
             'can' => [
                 'update' => Auth::user()->can('update', $resident),
                 'delete' => Auth::user()->can('delete', $resident),
