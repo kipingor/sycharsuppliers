@@ -44,6 +44,8 @@ class StaffAuthorizationTest extends TestCase
 
         $this->actingAs($user)->get(route('credit-notes.index'))->assertForbidden();
         $this->actingAs($user)->get(route('reports.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('accounts.index'))->assertOk();
+        $this->actingAs($user)->delete(route('accounts.destroy', Account::factory()->create()))->assertForbidden();
     }
 
     public function test_admin_keeps_access(): void

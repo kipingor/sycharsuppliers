@@ -7,9 +7,10 @@ use App\Models\User;
 
 class AccountPolicy
 {
+    // Read-only access for every staff role (same list as the mobile staff gate).
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['admin', 'manager', 'accountant']);
+        return $user->hasRole(['admin', 'manager', 'accountant', 'field_officer', 'field_agent', 'sales']);
     }
 
     public function view(User $user, Account $account): bool
