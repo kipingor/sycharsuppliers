@@ -43,4 +43,35 @@ class CustomerOtpAuthenticationTest extends TestCase
             ->assertJsonPath('customer.id', $resident->id)
             ->assertJsonStructure(['token']);
     }
+
+    public function test_code_is_burned_after_five_wrong_guesses(): void
+    {
+        Cache::flush();
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $resident = Resident::factory()->create([
+            'phone' => '0712345679',
+            'status' => true,
+        ]);
+        $otp = null;
+        Mail::shouldReceive('raw')
+            ->once()
+            ->withArgs(function (string $message) use (&$otp): bool {
+                preg_match('/\b(\d{6})\b/', $message, $matches);
+                $otp = $matches[1] ?? null;
+
+                return $otp !== null;
+            });
+
+        $this->postJson('/api/v1/auth/customer-login', ['phone' => $resident->phone])->assertOk();
+        $wrong = $otp === '000000' ? '111111' : '000000';
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/customer-login', ['phone' => $resident->phone, 'otp' => $wrong])
+                ->assertStatus(422);
+        }
+
+        $this->postJson('/api/v1/auth/customer-login', ['phone' => $resident->phone, 'otp' => $otp])
+            ->assertStatus(422)
+            ->assertJsonMissingPath('token');
+    }
 }

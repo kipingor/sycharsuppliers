@@ -59,6 +59,8 @@ class StorePaymentRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:255',
+                // The same M-Pesa or bank code must not be recorded twice.
+                Rule::unique('payments', 'transaction_id')->whereNull('deleted_at'),
             ],
             'status' => [
                 'required',

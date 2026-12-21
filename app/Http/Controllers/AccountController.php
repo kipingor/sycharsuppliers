@@ -14,6 +14,7 @@ class AccountController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Account::class);
         $accounts = Account::query()
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
@@ -36,18 +37,20 @@ class AccountController extends Controller
             'filters' => $request->only(['search', 'status']),
             'can' => [
                 'create' => $request->user()->can('create', Account::class),
-                'generateFromResidents' => $request->user()->can('generateAccounts', Account::class),
+                'generateFromResidents' => $request->user()->can('generateFromResidents', Account::class),
             ],
         ]);
     }
 
     public function create()
     {
+        $this->authorize('create', Account::class);
         return Inertia::render('accounts/create');
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', Account::class);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
@@ -71,6 +74,7 @@ class AccountController extends Controller
 
     public function show(Account $account)
     {
+        $this->authorize('view', $account);
         $account->load([
             'meters' => function($query) {
                 $query->with('readings')->latest();
@@ -104,6 +108,7 @@ class AccountController extends Controller
 
     public function edit(Account $account)
     {
+        $this->authorize('update', $account);
         return Inertia::render('accounts/edit', [
             'account' => $account,
         ]);
@@ -111,6 +116,7 @@ class AccountController extends Controller
 
     public function update(Request $request, Account $account)
     {
+        $this->authorize('update', $account);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
@@ -138,6 +144,7 @@ class AccountController extends Controller
 
     public function destroy(Account $account)
     {
+        $this->authorize('delete', $account);
         // Soft delete
         $account->delete();
 
@@ -151,6 +158,7 @@ class AccountController extends Controller
      */
     public function generateFromResidents(Request $request)
     {
+        $this->authorize('generateFromResidents', Account::class);
         $created = 0;
         $skipped = 0;
 

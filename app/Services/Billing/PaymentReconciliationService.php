@@ -38,21 +38,21 @@ class PaymentReconciliationService
         Payment $payment,
         ?array $manualAllocations = null
     ): ReconciliationResult {
-        if ($payment->reconciliation_status === 'reconciled') {
-            throw new \InvalidArgumentException(
-                "Payment #{$payment->id} is already fully reconciled"
-            );
-        }
+        return DB::transaction(function () use ($payment, $manualAllocations) {
+            // Re-read under a row lock so concurrent callers (callback retry, queued job,
+            // double click) cannot allocate the same payment twice.
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-        $account = $payment->account;
+            $this->assertReconcilable($payment);
 
-        if (!$account) {
-            throw new \InvalidArgumentException(
-                "Payment #{$payment->id} has no associated account"
-            );
-        }
+            $account = $payment->account;
 
-        return DB::transaction(function () use ($payment, $account, $manualAllocations) {
+            if (!$account) {
+                throw new \InvalidArgumentException(
+                    "Payment #{$payment->id} has no associated account"
+                );
+            }
+
             $remainingAmount = $payment->amount;
 
             // Apply manual allocations if provided, otherwise use FIFO
@@ -140,6 +140,22 @@ class PaymentReconciliationService
         });
     }
 
+    protected function assertReconcilable(Payment $payment): void
+    {
+        if ($payment->reconciliation_status === 'reconciled') {
+            throw new \InvalidArgumentException(
+                "Payment #{$payment->id} is already fully reconciled"
+            );
+        }
+
+        // Pending or failed payments (e.g. an unconfirmed STK push) carry no money yet.
+        if ($payment->status !== 'completed') {
+            throw new \InvalidArgumentException(
+                "Payment #{$payment->id} is {$payment->status}; only completed payments can be reconciled"
+            );
+        }
+    }
+
     /**
      * Allocate payment to oldest bills first (FIFO)
      */
@@ -154,6 +170,7 @@ class PaymentReconciliationService
             ->where('amount_due', '>', 0)
             ->orderBy('due_date')
             ->orderBy('id')
+            ->lockForUpdate()
             ->get();
 
         foreach ($bills as $bill) {
@@ -210,7 +227,7 @@ class PaymentReconciliationService
         $allocations = collect();
 
         foreach ($manualAllocations as $allocationData) {
-            $bill = Billing::findOrFail($allocationData['billing_id']);
+            $bill = Billing::lockForUpdate()->findOrFail($allocationData['billing_id']);
 
             // Validate bill belongs to payment's account
             if ($bill->account_id !== $payment->account_id) {
