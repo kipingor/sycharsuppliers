@@ -176,7 +176,7 @@ class BillingService
             ]);
 
             // Use estimation if enabled
-            if (config('billing.estimation.enabled', true)) {
+            if (config('billing.estimation.enabled', true) && !$this->hasTooManyEstimates($meter, $periodDate)) {
                 $currentReading = $this->estimateReading($meter, $previousReading, $periodDate);
             } else {
                 return null;
@@ -188,8 +188,13 @@ class BillingService
             $consumption = 0;
             $previousReadingValue = $currentReading->reading_value;
         } else {
-            $consumption = max(0, $currentReading->reading_value - $previousReading->reading_value);
-            $previousReadingValue = $previousReading->reading_value;
+            // Bill from the highest estimate charged so far until real readings pass it, so an
+            // over-estimate comes back to the customer as usage instead of being lost.
+            $previousReadingValue = max(
+                $previousReading->reading_value,
+                $this->highestEstimateBefore($meter, $periodDate)
+            );
+            $consumption = max(0, $currentReading->reading_value - $previousReadingValue);
         }
 
         // Skip if consumption is below minimum and zero bills not allowed
@@ -268,6 +273,43 @@ class BillingService
     }
 
     /**
+     * Stop estimating a meter nobody has read for max_consecutive_estimates months.
+     */
+    protected function hasTooManyEstimates(Meter $meter, Carbon $periodDate): bool
+    {
+        $max = (int) config('billing.estimation.max_consecutive_estimates', 2);
+
+        $recentTypes = MeterReading::where('meter_id', $meter->id)
+            ->where('reading_date', '<', $periodDate->copy()->startOfMonth())
+            ->latest('reading_date')
+            ->limit($max)
+            ->pluck('reading_type');
+
+        $tooMany = $max > 0 && $recentTypes->count() >= $max
+            && $recentTypes->every(fn ($type) => $type === 'estimated');
+
+        if ($tooMany) {
+            Log::warning('Meter not estimated again: needs a visit', [
+                'meter_id' => $meter->id,
+                'period' => $periodDate->format('Y-m'),
+                'consecutive_estimates' => $max,
+            ]);
+        }
+
+        return $tooMany;
+    }
+
+    // shortcut: assumes a meter's register only counts up; a rollover needs a meter replacement record.
+    protected function highestEstimateBefore(Meter $meter, Carbon $periodDate): float
+    {
+        return (float) MeterReading::where('meter_id', $meter->id)
+            ->where('reading_date', '<', $periodDate->copy()->startOfMonth())
+            ->estimated() // stored as legacy 'automatic'
+            ->get()
+            ->max('reading_value');
+    }
+
+    /**
      * Estimate reading if actual reading not available
      */
     protected function estimateReading(Meter $meter, ?MeterReading $previousReading, Carbon $periodDate): MeterReading
@@ -287,7 +329,7 @@ class BillingService
         // Create estimated reading
         $reading = MeterReading::create([
             'meter_id' => $meter->id,
-            'reading' => $estimatedValue,
+            'reading_value' => $estimatedValue, // 'reading' is not fillable and was silently dropped
             'reading_date' => $periodDate->copy()->endOfMonth()->toDateString(),
             'reading_type' => 'estimated',
             'consumption' => max(0, $estimatedValue - $previousValue),
