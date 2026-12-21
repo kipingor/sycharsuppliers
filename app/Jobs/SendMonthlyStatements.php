@@ -26,7 +26,7 @@ class SendMonthlyStatements implements ShouldQueue
         $periodEnd   = now()->subMonthNoOverflow()->endOfMonth();
 
         Account::query()
-            ->where('is_active', true)
+            ->where('status', 'active')
             ->each(function (Account $account) use (
                 $builder,
                 $pdfGenerator,
