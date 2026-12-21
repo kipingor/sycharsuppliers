@@ -112,4 +112,7 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Staff-only system: accounts are created by an admin unless explicitly enabled.
+    'allow_registration' => (bool) env('ALLOW_REGISTRATION', false),
+
 ];
