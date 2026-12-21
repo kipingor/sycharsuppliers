@@ -61,6 +61,10 @@ class BillingController extends Controller
         }
 
         // Sorting
+        $request->validate([
+            'sort_by' => 'nullable|in:issued_at,due_date,billing_period,total_amount,amount_due,status,created_at',
+            'sort_order' => 'nullable|in:asc,desc',
+        ]);
         $sortBy = $request->input('sort_by', 'issued_at');
         $sortOrder = $request->input('sort_order', 'desc');
         $query->orderBy($sortBy, $sortOrder);

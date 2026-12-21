@@ -8,6 +8,7 @@ use App\Models\Resident;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
@@ -108,10 +109,21 @@ class AuthController extends Controller
         $storedOtp = $cacheKey ? Cache::get($cacheKey) : null;
 
         if (!$resident || !$storedOtp || !Hash::check($validated['otp'], $storedOtp)) {
+            if ($storedOtp) {
+                // Five wrong guesses burn the code, whichever IPs they come from.
+                $attemptsKey = 'mobile-customer-otp-attempts:'.$resident->id;
+                RateLimiter::hit($attemptsKey, 300);
+                if (RateLimiter::tooManyAttempts($attemptsKey, 5)) {
+                    Cache::forget($cacheKey);
+                    RateLimiter::clear($attemptsKey);
+                }
+            }
+
             return response()->json(['message' => 'The verification code is invalid or expired.'], 422);
         }
 
         Cache::forget($cacheKey);
+        RateLimiter::clear('mobile-customer-otp-attempts:'.$resident->id);
         $resident->load(['meters.account', 'meters.readings' => fn ($query) => $query->latest('reading_date')->limit(1)]);
         $accounts = $resident->meters->pluck('account')->filter()->unique('id')->values();
 
