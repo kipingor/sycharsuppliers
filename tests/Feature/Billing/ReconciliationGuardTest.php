@@ -36,6 +36,7 @@ class ReconciliationGuardTest extends TestCase
             'method' => 'M-Pesa',
             'status' => $status,
             'reconciliation_status' => 'pending',
+            'transaction_id' => uniqid('guard-', true),
         ]);
 
         return [$bill, $payment];
