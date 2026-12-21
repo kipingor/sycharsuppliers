@@ -14,7 +14,7 @@ A modern web application for managing water usage, billing, payments, and custom
 - 📨 **Email Notifications** – Bill reminders, payment receipts, overdue alerts
 - 🛡 **Role-Based Access Control** – Admin, Accountant, Field Officer roles (Spatie Laravel Permission)
 - 📊 **Dashboard & Reporting** – Compare billed vs extracted water, download billing reports
-- ⚙️ **Offline Meter Reading API** – Support for mobile apps
+- ⚙️ **Offline Meter Reading API** – Support for mobile apps (the mobile app lives in [kipingor/sycharsuppliers-mobile](https://github.com/kipingor/sycharsuppliers-mobile))
 - 📤 **Send Statements with Attachments** – Automatically email detailed PDF statements
 - ⚙️ **System Settings** – Admin-managed email, bank, M-Pesa, company, and billing configuration
 - 💬 **Staff Communications** – Persistent notifications, acknowledged priority messages, announcements, and internal chat
