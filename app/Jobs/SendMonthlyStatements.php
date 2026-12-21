@@ -27,12 +27,14 @@ class SendMonthlyStatements implements ShouldQueue
         $month = now()->subMonthNoOverflow();
         $start = $month->copy()->startOfMonth()->toDateString();
         $end   = $month->copy()->endOfMonth()->toDateString();
+        $sent = 0;
+        $failed = 0;
 
         Account::query()
             ->where('status', 'active')
             ->whereNotNull('email')
             ->where('email', '!=', '')
-            ->each(function (Account $account) use ($generator, $start, $end, $month) {
+            ->each(function (Account $account) use ($generator, $start, $end, $month, &$sent, &$failed) {
                 if ($this->alreadySent($account, $month)) {
                     return;
                 }
@@ -45,13 +47,22 @@ class SendMonthlyStatements implements ShouldQueue
                     Mail::to($account->email)->send(new AccountStatement($pdf, $account, $data));
 
                     $this->markAsSent($account, $month);
+                    $sent++;
                 } catch (\Throwable $e) {
+                    $failed++;
                     Log::error('Monthly statement failed', [
                         'account_id' => $account->id,
                         'error' => $e->getMessage(),
                     ]);
                 }
             });
+
+        // Re-running the job is safe: accounts already sent this month are skipped.
+        Log::info('Monthly statements run finished', [
+            'month' => $month->format('Y-m'),
+            'sent' => $sent,
+            'failed' => $failed,
+        ]);
     }
 
     // shortcut: "already sent" lives in the cache, so clearing it can resend a month; move to a DB column if that bites.
