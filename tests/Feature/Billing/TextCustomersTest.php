@@ -4,6 +4,8 @@ namespace Tests\Feature\Billing;
 
 use App\Models\Account;
 use App\Models\Billing;
+use App\Models\CreditNote;
+use App\Models\User;
 use App\Services\TextMessenger;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,6 +54,7 @@ class TextCustomersTest extends TestCase
         $this->bill();
         $this->bill([], ['status' => 'voided']);
         $this->bill([], ['status' => 'paid']);
+        $this->bill([], ['status' => 'written_off']);
         $this->bill([], ['billing_period' => '2026-11']);
         $this->bill(['phone' => '254312345678']);
 
@@ -64,6 +67,30 @@ class TextCustomersTest extends TestCase
             && $request['from'] === 'SYCHAR'
             && str_contains($request['message'], 'KES 1,250.00, due 11 Jan 2027')
             && strlen($request['message']) <= 160);
+    }
+
+    public function test_the_text_asks_only_for_what_is_left_after_credit_notes(): void
+    {
+        $this->fakeSms();
+        $partlyCredited = $this->bill();
+        $fullyCredited = $this->bill(['phone' => '0722000000']);
+        foreach ([[$partlyCredited, 250], [$fullyCredited, 1250]] as $i => [$bill, $amount]) {
+            CreditNote::create([
+                'billing_id' => $bill->id,
+                'reference' => "CN-{$i}",
+                'type' => 'goodwill',
+                'amount' => $amount,
+                'reason' => 'Test',
+                'status' => 'applied',
+                'created_by' => User::factory()->create()->id,
+            ]);
+        }
+
+        $this->artisan('billing:text bills')->assertSuccessful();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => $request['to'] === '+254712345678'
+            && str_contains($request['message'], 'KES 1,000.00'));
     }
 
     public function test_a_late_retry_still_names_the_billed_month(): void
