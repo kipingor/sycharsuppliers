@@ -28,7 +28,7 @@ class UpdateResidentRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'nullable|string|lowercase|email|max:255|unique:residents,email,' . $resident->id,
-            'phone' => 'required|string|unique:residents,phone,' . $resident->id,
+            'phone' => 'nullable|string|unique:residents,phone,' . $resident->id,
             'address' => 'nullable|string|max:255',
         ];
     }

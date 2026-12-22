@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountStatementController;
+use App\Http\Controllers\ContactCheckController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailLogController;
 use App\Http\Controllers\ReportsController;
@@ -17,6 +18,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ── Accounts ────────────────────────────────────────────────────────────
+    Route::prefix('accounts/contact-check')->name('contact-check.')->controller(ContactCheckController::class)->group(function () {
+        Route::get('/',                      'index')->name('index');
+        Route::post('/confirm',              'confirm')->name('confirm');
+        Route::put('/accounts/{account}',    'updateAccount')->name('account');
+        Route::put('/residents/{resident}',  'updateResident')->name('resident');
+    });
     Route::resource('accounts', AccountController::class);
     Route::post('accounts/generate-from-residents', [AccountController::class, 'generateFromResidents'])
         ->name('accounts.generate-from-residents');
