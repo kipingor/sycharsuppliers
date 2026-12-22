@@ -7,6 +7,8 @@ use App\Models\Account;
 use App\Models\EmailLog;
 use App\Models\Meter;
 use App\Models\MeterReading;
+use App\Models\Tariff;
+use App\Models\TariffRate;
 use App\Services\Billing\BillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -15,6 +17,29 @@ use Tests\TestCase;
 class BillEmailTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $tariff = Tariff::create([
+            'name' => 'Standard water',
+            'code' => 'STANDARD-WATER',
+            'type' => 'flat',
+            'meter_type' => 'individual',
+            'status' => 'active',
+            'is_default' => true,
+            'effective_from' => '2020-01-01',
+        ]);
+        TariffRate::create([
+            'tariff_id' => $tariff->id,
+            'tier_number' => 1,
+            'min_units' => 0,
+            'max_units' => null,
+            'rate_per_unit' => 300,
+            'fixed_charge' => 0,
+        ]);
+    }
 
     public function test_a_new_bill_is_emailed_once_to_the_account(): void
     {

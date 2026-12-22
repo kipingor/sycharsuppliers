@@ -90,12 +90,10 @@ return new class extends Migration {
             // Make meter_id nullable (for backward compatibility)
             // This allows transition period where both FK exist
             if (Schema::hasColumn('billings', 'meter_id')) {
-                if ($driver !== 'sqlite') {
-                    $table->foreignId('meter_id')
-                        ->nullable()
-                        ->change()
-                        ->comment('DEPRECATED - use account_id instead');
-                }
+                $table->foreignId('meter_id')
+                    ->nullable()
+                    ->change()
+                    ->comment('DEPRECATED - use account_id instead');
             }
         });
 
