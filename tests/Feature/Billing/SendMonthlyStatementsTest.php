@@ -56,4 +56,21 @@ class SendMonthlyStatementsTest extends TestCase
         Mail::assertSent(AccountStatement::class, 1);
         Mail::assertSent(AccountStatement::class, fn (AccountStatement $mail) => $mail->hasTo('recent@example.com'));
     }
+
+    public function test_extra_recipients_get_the_statement_once_too(): void
+    {
+        Mail::fake();
+        $this->travelTo('2027-01-05 06:00:00');
+
+        Account::factory()->create(['email' => 'accounts@company.com', 'extra_emails' => ['resident@example.com']]);
+        Account::factory()->create(['email' => null, 'extra_emails' => ['only@example.com']]);
+
+        app()->call([new SendMonthlyStatements(), 'handle']);
+        app()->call([new SendMonthlyStatements(), 'handle']);
+
+        Mail::assertSent(AccountStatement::class, 3);
+        foreach (['accounts@company.com', 'resident@example.com', 'only@example.com'] as $email) {
+            Mail::assertSent(AccountStatement::class, fn (AccountStatement $mail) => $mail->hasTo($email));
+        }
+    }
 }

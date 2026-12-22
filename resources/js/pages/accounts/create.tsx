@@ -19,10 +19,14 @@ export default function CreateAccount() {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
+        extra_emails: '',
         phone: '',
         address: '',
         status: 'active',
     });
+
+    // The server checks each address, so errors come back as extra_emails.0, extra_emails.1...
+    const extraEmailsError = Object.entries(errors).find(([key]) => key.startsWith('extra_emails'))?.[1];
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -97,6 +101,24 @@ export default function CreateAccount() {
                                     />
                                     {errors.phone && <p className="text-sm text-destructive mt-1">{errors.phone}</p>}
                                 </div>
+                            </div>
+
+                            {/* Extra recipients */}
+                            <div>
+                                <Label htmlFor="extra_emails" className="flex items-center gap-1.5 mb-1.5">
+                                    <Mail size={14} /> Also send bills to
+                                </Label>
+                                <Input
+                                    id="extra_emails"
+                                    value={data.extra_emails}
+                                    onChange={e => setData('extra_emails', e.target.value)}
+                                    placeholder="resident@example.com, accounts@company.com"
+                                    aria-describedby="extra_emails_help"
+                                />
+                                <p id="extra_emails_help" className="text-xs text-muted-foreground mt-1">
+                                    These people get their own copy of each bill and monthly statement. Separate emails with commas.
+                                </p>
+                                {extraEmailsError && <p className="text-sm text-destructive mt-1">{extraEmailsError}</p>}
                             </div>
 
                             {/* Address */}

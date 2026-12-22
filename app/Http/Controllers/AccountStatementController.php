@@ -30,7 +30,7 @@ class AccountStatementController extends Controller
         $data = $this->generator->buildData($account, $start, $end);
 
         return Inertia::render('accounts/accounts-statement', [
-            'account'    => $account->only('id', 'name', 'account_number', 'email', 'phone', 'address'),
+            'account'    => $account->only('id', 'name', 'account_number', 'email', 'extra_emails', 'phone', 'address'),
             'statement'  => $data,
             'start_date' => $start,
             'end_date'   => $end,
@@ -58,8 +58,10 @@ class AccountStatementController extends Controller
     public function send(Request $request, Account $account)
     {
         $this->authorize('view', $account);
+        $request->merge(['email' => Account::splitEmails($request->string('email'))]);
         $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|array|max:10',
+            'email.*' => 'email',
             'start' => 'nullable|date',
             'end'   => 'nullable|date|after_or_equal:start',
         ]);
@@ -73,9 +75,11 @@ class AccountStatementController extends Controller
 
         $data = $this->generator->buildData($account, $start, $end);
 
-        Mail::to($request->email)
-            ->send(new \App\Mail\AccountStatement($pdfBinary, $account, $data));
+        // Separate emails, so recipients don't see each other's address.
+        foreach ($request->email as $email) {
+            Mail::to($email)->send(new \App\Mail\AccountStatement($pdfBinary, $account, $data));
+        }
 
-        return back()->with('success', "Account statement sent to {$request->email}.");
+        return back()->with('success', 'Account statement sent to ' . implode(', ', $request->email) . '.');
     }
 }

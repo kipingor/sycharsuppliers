@@ -68,8 +68,8 @@ class BillGeneratedListener
         $billing = $event->billing;
         $account = $billing->account;
 
-        // Check if account has email
-        if (!$account->email) {
+        $recipients = $account->billRecipients();
+        if (!$recipients) {
             Log::warning('Account has no email, skipping statement send', [
                 'billing_id' => $billing->id,
                 'account_id' => $account->id,
@@ -78,13 +78,15 @@ class BillGeneratedListener
         }
 
         // Sends the same email and PDF as the "Send" button on the bill page, and logs it on the Emails page.
-        $log = $this->statementGenerator->sendBillStatement($billing, $account->email);
+        foreach ($recipients as $email) {
+            $log = $this->statementGenerator->sendBillStatement($billing, $email);
 
-        Log::info('Bill emailed', [
-            'billing_id' => $billing->id,
-            'account_email' => $account->email,
-            'status' => $log->status,
-        ]);
+            Log::info('Bill emailed', [
+                'billing_id' => $billing->id,
+                'recipient' => $email,
+                'status' => $log->status,
+            ]);
+        }
     }
 
     /**

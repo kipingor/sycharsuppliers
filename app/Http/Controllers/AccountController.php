@@ -51,13 +51,16 @@ class AccountController extends Controller
     public function store(Request $request)
     {
         $this->authorize('create', Account::class);
+        $this->splitExtraEmails($request);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
+            'extra_emails' => 'sometimes|array|max:10',
+            'extra_emails.*' => 'email|max:255',
             'phone' => 'nullable|string|max:50',
             'address' => 'nullable|string',
             'status' => 'required|in:active,suspended,inactive',
-        ]);
+        ], ['extra_emails.*.email' => ':input is not a valid email address.']);
 
         // Generate unique account number
         $lastAccount = Account::orderBy('id', 'desc')->first();
@@ -95,7 +98,7 @@ class AccountController extends Controller
             ->sum('amount_due');
 
         return Inertia::render('accounts/show', [
-            'account' => $account,
+            'account' => $account->makeVisible('extra_emails'),
             'balance' => $balance,
             'overdueAmount' => $overdueAmount,
             'can' => [
@@ -110,20 +113,23 @@ class AccountController extends Controller
     {
         $this->authorize('update', $account);
         return Inertia::render('accounts/edit', [
-            'account' => $account,
+            'account' => $account->makeVisible('extra_emails'),
         ]);
     }
 
     public function update(Request $request, Account $account)
     {
         $this->authorize('update', $account);
+        $this->splitExtraEmails($request);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
+            'extra_emails' => 'sometimes|array|max:10',
+            'extra_emails.*' => 'email|max:255',
             'phone' => 'nullable|string|max:50',
             'address' => 'nullable|string',
             'status' => 'required|in:active,suspended,inactive',
-        ]);
+        ], ['extra_emails.*.email' => ':input is not a valid email address.']);
 
         // Handle status changes
         if ($validated['status'] !== $account->status) {
@@ -140,6 +146,14 @@ class AccountController extends Controller
         return redirect()
             ->route('accounts.show', $account)
             ->with('success', 'Account updated successfully');
+    }
+
+    /** The form sends the extra addresses as one comma-separated text. */
+    private function splitExtraEmails(Request $request): void
+    {
+        if ($request->has('extra_emails')) {
+            $request->merge(['extra_emails' => Account::splitEmails($request->string('extra_emails'))]);
+        }
     }
 
     public function destroy(Account $account)
