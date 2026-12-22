@@ -113,11 +113,10 @@ class TextCustomersCommand extends Command
 
     private function bills(string $period, StatementGenerator $generator): \Generator
     {
-        $bills = Billing::with('account')
+        $bills = Billing::with(['account', 'allocations.payment', 'directPayments', 'creditNotes'])
             ->whereHas('account')
             ->where('billing_period', $period)
-            ->whereNotIn('status', ['paid', 'voided'])
-            ->where('total_amount', '>', 0)
+            ->whereNotIn('status', ['paid', 'voided', 'written_off'])
             ->when($this->option('account'), fn ($q, $id) => $q->where('account_id', $id))
             ->lazyById();
 
@@ -125,8 +124,13 @@ class TextCustomersCommand extends Command
         $payAccount = (string) config('billing.company.bank_account_number');
 
         foreach ($bills as $bill) {
+            // What is left after payments and credit notes; amount_due ignores credit notes.
+            if ($bill->balance <= 0) {
+                continue;
+            }
+
             $month = $bill->getFormattedPeriod();
-            $amount = 'KES '.number_format($bill->total_amount, 2);
+            $amount = 'KES '.number_format($bill->balance, 2);
             $due = $bill->due_date->format('d M Y');
 
             yield [
