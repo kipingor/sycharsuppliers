@@ -41,6 +41,7 @@ interface Account {
     account_number: string;
     name: string;
     email?: string;
+    extra_emails?: string[] | null;
     phone?: string;
     address?: string;
     status: 'active' | 'suspended' | 'inactive';
@@ -55,6 +56,7 @@ interface ShowAccountProps {
     account: Account;
     balance: number;
     overdueAmount: number;
+    cleared: boolean;
     can: { update: boolean; delete: boolean; sendEmail: boolean };
 }
 
@@ -71,7 +73,7 @@ const statusBadge: Record<string, string> = {
 };
 
 export default function ShowAccount() {
-    const { account, balance, overdueAmount, can } = usePage<SharedData & ShowAccountProps>().props;
+    const { account, balance, overdueAmount, cleared, can } = usePage<SharedData & ShowAccountProps>().props;
     const [activeTab, setActiveTab] = useState('meters');
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -132,6 +134,13 @@ export default function ShowAccount() {
                                 </Button>
                             </Link>
                         )}
+                        {cleared && (
+                            <a href={route('accounts.clearance', account.id)}>
+                                <Button variant="outline" size="sm">
+                                    <FileText size={16} className="mr-2" /> Clearance Letter
+                                </Button>
+                            </a>
+                        )}
                         <Link href={route('accounts.statement', account.id)}>
                             <Button variant="outline" size="sm">
                                 <FileText size={16} className="mr-2" /> Statement
@@ -176,7 +185,14 @@ export default function ShowAccount() {
                     <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
                         <div className="flex items-start gap-2">
                             <Mail size={14} className="text-muted-foreground mt-0.5 shrink-0" />
-                            <span>{account.email || <span className="text-muted-foreground italic">No email</span>}</span>
+                            <div className="min-w-0">
+                                <span>{account.email || <span className="text-muted-foreground italic">No email</span>}</span>
+                                {account.extra_emails?.map((email) => (
+                                    <p key={email} className="text-muted-foreground break-words">
+                                        {email} (bill copy)
+                                    </p>
+                                ))}
+                            </div>
                         </div>
                         <div className="flex items-start gap-2">
                             <Phone size={14} className="text-muted-foreground mt-0.5 shrink-0" />

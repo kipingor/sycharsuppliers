@@ -20,7 +20,7 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-        if (! filter_var(env('ALLOW_REGISTRATION', true), FILTER_VALIDATE_BOOLEAN)) {
+        if (! config('auth.allow_registration')) {
             abort(403, 'User registration is disabled.');
         }
         return Inertia::render('auth/register');
@@ -33,7 +33,7 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        if (! filter_var(env('ALLOW_REGISTRATION', true), FILTER_VALIDATE_BOOLEAN)) {
+        if (! config('auth.allow_registration')) {
             abort(403, 'User registration is disabled.');
         }
         $request->validate([

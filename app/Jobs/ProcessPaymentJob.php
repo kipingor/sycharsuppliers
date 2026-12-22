@@ -100,7 +100,7 @@ class ProcessPaymentJob implements ShouldQueue
                 // Log audit
                 $auditService->logPaymentAction(
                     'auto_reconciled',
-                    $this->payment,
+                    $result->payment,
                     [
                         'reconciliation_result' => $result->getSummary(),
                         'job_id' => $this->job->getJobId(),

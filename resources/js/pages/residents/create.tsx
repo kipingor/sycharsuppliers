@@ -61,7 +61,6 @@ export default function CreateResident() {
                             name="phone" 
                             value={data.phone} 
                             onChange={(e) => setData("phone", e.target.value)} 
-                            required 
                         />
                         {errors.phone && <p className="text-red-500 text-sm">{errors.phone}</p>}
                     </div>

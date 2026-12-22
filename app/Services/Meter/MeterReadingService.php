@@ -3,6 +3,7 @@
 namespace App\Services\Meter;
 
 use App\Models\Meter;
+use App\Models\MeterHandover;
 use App\Models\MeterReading;
 use App\Services\Audit\AuditService;
 use Carbon\Carbon;
@@ -400,6 +401,11 @@ class MeterReadingService
             ->whereYear('reading_date', $readingDate->year)
             ->whereMonth('reading_date', $readingDate->month)
             ->when($excludeReadingId, fn ($q) => $q->where('id', '!=', $excludeReadingId))
+            // A handover reading comes on top of the month's normal one, but never on the same day.
+            ->where(fn ($q) => $q->whereDate('reading_date', $readingDate)
+                ->orWhereNotIn('id', MeterHandover::where('meter_id', $meter->id)
+                    ->whereNotNull('meter_reading_id')
+                    ->select('meter_reading_id')))
             ->first();
 
         if ($existingReading) {

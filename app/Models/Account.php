@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $address
  * @property string|null $phone
  * @property string|null $email
+ * @property array<int, string>|null $extra_emails Other people who get a copy of each bill and monthly statement
  * @property \Carbon\Carbon|null $activated_at
  * @property \Carbon\Carbon|null $suspended_at
  * @property \Carbon\Carbon $created_at
@@ -45,6 +46,7 @@ class Account extends Model implements Auditable
         'account_number',
         'name',
         'email',
+        'extra_emails',
         'phone',
         'address',
         'status',
@@ -52,7 +54,11 @@ class Account extends Model implements Auditable
         'suspended_at',
     ];
 
+    // Customer API responses include the raw account; only staff pages may show these.
+    protected $hidden = ['extra_emails'];
+
     protected $casts = [
+        'extra_emails' => 'array',
         'activated_at' => 'datetime',
         'suspended_at' => 'datetime',
     ];
@@ -67,9 +73,30 @@ class Account extends Model implements Auditable
         'address',
         'phone',
         'email',
+        'extra_emails',
         'activated_at',
         'suspended_at',
     ];
+
+    /**
+     * Everyone who gets this account's bills and monthly statements.
+     *
+     * @return array<int, string>
+     */
+    public function billRecipients(): array
+    {
+        return self::splitEmails(implode(',', [$this->email, ...($this->extra_emails ?? [])]));
+    }
+
+    /**
+     * Turn "a@x.com, b@y.com" into a list without blanks or repeats.
+     *
+     * @return array<int, string>
+     */
+    public static function splitEmails(?string $emails): array
+    {
+        return array_values(array_unique(preg_split('/[\s,;]+/', strtolower((string) $emails), -1, PREG_SPLIT_NO_EMPTY)));
+    }
 
     /**
      * Generate audit tags
@@ -145,6 +172,19 @@ class Account extends Model implements Auditable
     }
 
     /**
+     * Scope to get accounts that get a monthly statement
+     */
+    public function scopeReceivesStatements($query)
+    {
+        return $query->where(fn ($q) => $q->where('status', 'active')
+            // Suspended accounts still owe money, until two months into the suspension.
+            // No suspended_at (older records) means we can't tell, so they still get one.
+            ->orWhere(fn ($q) => $q->where('status', 'suspended')
+                ->where(fn ($q) => $q->whereNull('suspended_at')
+                    ->orWhere('suspended_at', '>=', now()->subMonthsNoOverflow(2)))));
+    }
+
+    /**
      * Scope to get accounts with outstanding balances
      */
     public function scopeWithOutstandingBalance($query)
@@ -200,6 +240,40 @@ class Account extends Model implements Auditable
             ->sum('balance');
 
         return max(0, $totalBilled - $totalPaid - $credited - $carryForwardCredits);
+    }
+
+    /**
+     * Billed minus paid minus credited, as on the account statement. Negative means the account is in credit.
+     */
+    public function ledgerBalance(): float
+    {
+        $billed = $this->billings()->whereNotIn('status', ['voided'])->sum('total_amount');
+        $credited = CreditNote::where('status', 'applied')
+            ->whereHas('billing', fn ($q) => $q->where('account_id', $this->id)->whereNotIn('status', ['voided']))
+            ->sum('amount');
+
+        return round($billed - $this->payments()->whereNull('deleted_at')->whereNotIn('status', ['failed', 'reversed'])->sum('amount') - $credited, 2);
+    }
+
+    /** True once this account has passed its last meter to someone else. */
+    public function hasBeenHandedOver(): bool
+    {
+        return $this->status === 'inactive'
+            && MeterHandover::where('from_account_id', $this->id)->exists();
+    }
+
+    /** Closed after a handover with nothing left to pay. */
+    public function isCleared(): bool
+    {
+        return $this->hasBeenHandedOver()
+            && $this->ledgerBalance() <= 0
+            && $this->billings()->whereIn('status', ['pending', 'partially_paid', 'overdue'])->where('amount_due', '>', 0)->doesntExist();
+    }
+
+    public static function nextAccountNumber(): string
+    {
+        // Deleted accounts keep their number, so they count too.
+        return 'ACC' . str_pad((string) (((int) static::withTrashed()->max('id')) + 1), 6, '0', STR_PAD_LEFT);
     }
 
     /**

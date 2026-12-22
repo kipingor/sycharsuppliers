@@ -94,7 +94,10 @@ class PaymentController extends Controller
     {
         $this->authorize('create', Payment::class);
 
-        $accounts = Account::active()
+        $accounts = Account::query()
+            ->where(fn ($q) => $q->where('status', 'active')
+                // Closed accounts that still owe, so the previous holder of a house can pay.
+                ->orWhere(fn ($q) => $q->where('status', 'inactive')->withOutstandingBalance()))
             ->with(['billings' => function ($q) {
                 $q->whereNotIn('status', ['paid', 'voided', 'written_off']);
             }])

@@ -71,6 +71,10 @@ class PaymentController extends Controller
         }
 
         // Sorting
+        $request->validate([
+            'sort_by' => 'nullable|in:payment_date,amount,status,reconciliation_status,created_at',
+            'sort_order' => 'nullable|in:asc,desc',
+        ]);
         $sortBy = $request->input('sort_by', 'payment_date');
         $sortOrder = $request->input('sort_order', 'desc');
         $query->orderBy($sortBy, $sortOrder);

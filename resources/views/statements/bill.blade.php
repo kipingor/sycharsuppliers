@@ -558,10 +558,14 @@
                         <span class="meter-name">{{ $detail['meter_name'] }}</span>
                         @endif
                     </td>
+                    @if($detail['note'])
+                    <td colspan="4">{{ $detail['note'] }}</td>
+                    @else
                     <td class="text-right mono">{{ $detail['previous_reading'] }} m³</td>
                     <td class="text-right mono">{{ $detail['current_reading'] }} m³</td>
                     <td class="text-right mono font-bold">{{ $detail['consumption'] }} m³</td>
                     <td class="text-right mono">{{ $detail['rate'] }}</td>
+                    @endif
                     <td class="text-right mono font-bold">{{ $detail['amount'] }}</td>
                 </tr>
                 @empty

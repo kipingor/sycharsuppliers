@@ -2,7 +2,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash, Gauge, TrendingUp, Activity, Receipt, FileText } from 'lucide-react';
+import { Pencil, Trash, Gauge, TrendingUp, Activity, Receipt, FileText, Users } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/table';
@@ -65,7 +65,14 @@ interface MeterShowPageProps {
     meter: Meter;
     readings: MeterReading[];
     bills: Bill[];
+    holders: {
+        account: { id: number; name: string; account_number: string };
+        from: string | null;
+        to: string | null;
+        start_reading: number | string | null;
+    }[];
     can: {
+        handOver?: boolean;
         update: boolean;
         delete: boolean;
         createReading?: boolean;
@@ -73,7 +80,7 @@ interface MeterShowPageProps {
 }
 
 export default function MeterShow() {
-    const { meter, readings, bills, can } = usePage<SharedData & MeterShowPageProps>().props;
+    const { meter, readings, bills, holders, can } = usePage<SharedData & MeterShowPageProps>().props;
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Meters', href: route('meters.index') },
@@ -130,6 +137,13 @@ export default function MeterShow() {
                             <Link href={route('meters.replace.create', meter.id)}>
                                 <Button variant="default" size="sm">
                                     <Gauge size={16} className="mr-2" /> Replace Meter
+                                </Button>
+                            </Link>
+                        )}
+                        {can.handOver && (
+                            <Link href={route('meters.handover.create', meter.id)}>
+                                <Button variant="outline" size="sm">
+                                    <Users size={16} className="mr-2" /> Hand Over
                                 </Button>
                             </Link>
                         )}
@@ -220,7 +234,7 @@ export default function MeterShow() {
                                     <div>
                                         <p className="text-xs text-muted-foreground">Account Name</p>
                                         <Link 
-                                            href={route('residents.show', meter.account.id)}
+                                            href={route('accounts.show', meter.account.id)}
                                             className="font-medium text-blue-600 hover:underline"
                                         >
                                             {meter.account.name}
@@ -312,6 +326,31 @@ export default function MeterShow() {
                         </CardContent>
                     </Card>
                 </div>
+
+                {holders.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Users size={20} />
+                                Account Holders
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="space-y-2 text-sm">
+                                {holders.map((holder, index) => (
+                                    <li key={index}>
+                                        <Link href={route('accounts.show', holder.account.id)} className="font-medium text-blue-600 hover:underline">
+                                            {holder.account.name}
+                                        </Link>{' '}
+                                        ({holder.account.account_number}), {holder.from ? `from ${holder.from}` : 'from the start'}
+                                        {holder.to ? ` to ${holder.to}` : ' until now'}
+                                        {holder.start_reading !== null && `, starting at ${holder.start_reading} m³`}
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Recent Readings */}
                 <Card>

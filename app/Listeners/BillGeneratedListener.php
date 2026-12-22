@@ -3,8 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\Billing\BillGenerated;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
+use App\Services\Billing\StatementGenerator;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -17,21 +16,11 @@ use Illuminate\Support\Facades\Log;
  * 
  * @package App\Listeners
  */
-class BillGeneratedListener implements ShouldQueue
+// Runs inline, not queued: production has no queue worker, and bills must go out during the run on the 28th.
+class BillGeneratedListener
 {
-    use InteractsWithQueue;
-
-    /**
-     * The number of times the job may be attempted.
-     */
-    public int $tries = 3;
-
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
+    public function __construct(private StatementGenerator $statementGenerator)
     {
-        //
     }
 
     /**
@@ -67,8 +56,7 @@ class BillGeneratedListener implements ShouldQueue
                 'billing_id' => $event->billing->id,
                 'error' => $e->getMessage(),
             ]);
-
-            throw $e;
+            // Not rethrown: the bill is already saved, and a failed follow-up must not mark it as failed.
         }
     }
 
@@ -80,8 +68,8 @@ class BillGeneratedListener implements ShouldQueue
         $billing = $event->billing;
         $account = $billing->account;
 
-        // Check if account has email
-        if (!$account->email) {
+        $recipients = $account->billRecipients();
+        if (!$recipients) {
             Log::warning('Account has no email, skipping statement send', [
                 'billing_id' => $billing->id,
                 'account_id' => $account->id,
@@ -89,13 +77,16 @@ class BillGeneratedListener implements ShouldQueue
             return;
         }
 
-        Log::info('Dispatching send statement job', [
-            'billing_id' => $billing->id,
-            'account_email' => $account->email,
-        ]);
+        // Sends the same email and PDF as the "Send" button on the bill page, and logs it on the Emails page.
+        foreach ($recipients as $email) {
+            $log = $this->statementGenerator->sendBillStatement($billing, $email);
 
-        // This would dispatch SendStatementJob
-        // SendStatementJob::dispatch($billing, $account->email);
+            Log::info('Bill emailed', [
+                'billing_id' => $billing->id,
+                'recipient' => $email,
+                'status' => $log->status,
+            ]);
+        }
     }
 
     /**
@@ -144,17 +135,6 @@ class BillGeneratedListener implements ShouldQueue
         Log::debug('Account analytics updated', [
             'account_id' => $event->billing->account_id,
             'billing_id' => $event->billing->id,
-        ]);
-    }
-
-    /**
-     * Handle a job failure.
-     */
-    public function failed(BillGenerated $event, \Throwable $exception): void
-    {
-        Log::error('BillGeneratedListener failed', [
-            'billing_id' => $event->billing->id,
-            'error' => $exception->getMessage(),
         ]);
     }
 }

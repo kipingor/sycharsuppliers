@@ -142,6 +142,8 @@ class StatementGenerator
         $details = ($billing->details ?? collect())->map(fn ($d) => [
             'meter_number'     => $d->meter?->meter_number ?? 'N/A',
             'meter_name'       => $d->meter?->meter_name   ?? null,
+            // Debt taken over at a handover has no usage, so its text replaces the readings.
+            'note'             => (float) $d->units === 0.0 && (float) $d->amount > 0 ? $d->description : null,
             'previous_reading' => number_format($d->previous_reading, 2),
             'current_reading'  => number_format($d->current_reading, 2),
             'consumption'      => number_format($d->units, 2),

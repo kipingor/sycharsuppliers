@@ -136,6 +136,8 @@ class MeterReadingController extends Controller
      */
     public function update(Request $request, MeterReading $meterReading): JsonResponse
     {
+        $this->authorize('update', $meterReading);
+
         $validated = $request->validate([
             'reading_date' => 'sometimes|date|before_or_equal:today',
             'reading' => 'sometimes|numeric|min:0',
@@ -163,6 +165,8 @@ class MeterReadingController extends Controller
      */
     public function destroy(MeterReading $meterReading): JsonResponse
     {
+        $this->authorize('delete', $meterReading);
+
         try {
             $this->meterReadingService->deleteReading($meterReading);
 
