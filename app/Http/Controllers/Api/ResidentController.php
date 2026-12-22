@@ -47,7 +47,7 @@ class ResidentController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|unique:residents,email',
-            'phone' => 'required|string|unique:residents,phone',
+            'phone' => 'nullable|string|unique:residents,phone',
             'address' => 'nullable|string',
         ]);
 
@@ -80,7 +80,7 @@ class ResidentController extends Controller
             'id' => $resident->id,
             'name' => $resident->name,
             'email' => $resident->email,
-            'phone' => $resident->phone,
+            'phone' => $resident->phone ?? '', // the mobile app searches this as text
             'address' => $resident->address,
             'account_number' => $resident->account_number,
             'account_id' => $accounts->first()?->id,

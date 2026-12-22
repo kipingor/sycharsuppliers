@@ -37,6 +37,7 @@ class AccountController extends Controller
             'filters' => $request->only(['search', 'status']),
             'can' => [
                 'create' => $request->user()->can('create', Account::class),
+                'checkContacts' => $request->user()->can('update', new Account),
                 'generateFromResidents' => $request->user()->can('generateFromResidents', Account::class),
             ],
         ]);
