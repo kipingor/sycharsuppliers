@@ -16,7 +16,7 @@ class MonthlyScheduleTest extends TestCase
 
         $this->assertNotNull($billing);
         $this->assertStringContainsString(now()->format('Y-m'), $billing->command);
-        $this->assertSame('0 2 28 * *', $billing->expression);
+        $this->assertSame('0 18 28 * *', $billing->expression);
     }
 
     public function test_statements_for_last_month_are_emailed_on_the_5th(): void

@@ -9,10 +9,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Meter readings are taken on the 27th, so bill that month early on the 28th,
-// once the day's readings are in. Billing before the readings would estimate every meter.
+// Meter readings are taken on the 27th (sometimes early on the 28th), so bill that month
+// at 6 PM Nairobi time on the 28th. Billing before the readings would estimate every meter.
 Schedule::command(GenerateMonthlyBills::class, ['--period' => now()->format('Y-m')])
-    ->monthlyOn(28, '02:00')
+    ->monthlyOn(28, '18:00')
     ->name('generate:monthly-bills')
     ->withoutOverlapping();
 
