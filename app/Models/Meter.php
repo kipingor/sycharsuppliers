@@ -155,6 +155,12 @@ class Meter extends Model implements Auditable
         return $this->hasOne(Meter::class, 'replaced_by_meter_id');
     }
 
+    /** Changes of holder, newest first. */
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(MeterHandover::class)->latest('handover_date')->latest('id');
+    }
+
     /**
      * Get all readings for this meter
      */

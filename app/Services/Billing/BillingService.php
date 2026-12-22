@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Billing;
 use App\Models\BillingDetail;
 use App\Models\Meter;
+use App\Models\MeterHandover;
 use App\Models\MeterReading;
 use App\Services\Audit\AuditService;
 use App\Services\Billing\ChargeCalculator;
@@ -37,25 +38,31 @@ class BillingService
      *
      * @param Account $account
      * @param string $billingPeriod Format: Y-m
+     * @param bool $notify False when the caller sends the bill itself, e.g. after its own transaction commits
      * @return Billing
      * @throws \Exception
      */
-    public function generateForAccount(Account $account, string $billingPeriod): Billing
+    public function generateForAccount(Account $account, string $billingPeriod, bool $notify = true): Billing
     {
         Log::info('Generating bill for account', [
             'account_id' => $account->id,
             'billing_period' => $billingPeriod,
         ]);
 
+        // Meters this account passed on, whose last usage it still has to pay for
+        $closings = MeterHandover::with(['meter', 'reading'])
+            ->awaitingFinalBill($account->id, $billingPeriod)
+            ->get();
+
         // Validate account
-        if (!$account->isActive()) {
+        if (!$account->isActive() && $closings->isEmpty()) {
             throw new \InvalidArgumentException('Account is not active');
         }
 
         // Get active meters
-        $meters = $account->meters()->active()->get();
+        $meters = $account->isActive() ? $account->meters()->active()->get() : collect();
 
-        if ($meters->isEmpty()) {
+        if ($meters->isEmpty() && $closings->isEmpty()) {
             throw new \InvalidArgumentException('Account has no active meters');
         }
 
@@ -113,6 +120,13 @@ class BillingService
                 }
             }
 
+            foreach ($closings as $closing) {
+                $totalAmount += $this->generateMeterBillingDetail($closing->meter, $billing, $periodDate, $closing)?->amount ?? 0;
+                $closing->update(['final_billing_id' => $billing->id]);
+            }
+
+            $totalAmount += $this->addTransferredDebt($account, $billing);
+
             // Update total amount
             $billing->update(['total_amount' => $totalAmount, 'amount_due' => $totalAmount]);
 
@@ -122,7 +136,7 @@ class BillingService
                 $billing,
                 [
                     'billing_period' => $billingPeriod,
-                    'meter_count' => $meters->count(),
+                    'meter_count' => $meters->count() + $closings->count(),
                     'total_amount' => $totalAmount,
                     'amount_due' => $totalAmount,
                 ]
@@ -131,7 +145,9 @@ class BillingService
             DB::commit();
 
             // Dispatch event
-            event(new BillGenerated($billing));
+            if ($notify) {
+                event(new BillGenerated($billing));
+            }
 
             Log::info('Bill generated successfully', [
                 'billing_id' => $billing->id,
@@ -161,12 +177,13 @@ class BillingService
      * @param Meter $meter
      * @param Billing $billing
      * @param Carbon $periodDate
+     * @param MeterHandover|null $closing Set when the account passed this meter on: bill up to the handover reading
      * @return BillingDetail|null
      */
-    protected function generateMeterBillingDetail(Meter $meter, Billing $billing, Carbon $periodDate): ?BillingDetail
+    protected function generateMeterBillingDetail(Meter $meter, Billing $billing, Carbon $periodDate, ?MeterHandover $closing = null): ?BillingDetail
     {
         // Get meter readings for the period
-        $currentReading = $this->getCurrentReading($meter, $periodDate);
+        $currentReading = $closing?->reading ?? $this->getCurrentReading($meter, $periodDate);
         $previousReading = $this->getPreviousReading($meter, $periodDate);
 
         if (!$currentReading) {
@@ -183,19 +200,11 @@ class BillingService
             }
         }
 
-        if (!$previousReading) {
-            // First bill for this meter - use current reading as starting point
-            $consumption = 0;
-            $previousReadingValue = $currentReading->reading_value;
-        } else {
-            // Bill from the highest estimate charged so far until real readings pass it, so an
-            // over-estimate comes back to the customer as usage instead of being lost.
-            $previousReadingValue = max(
-                $previousReading->reading_value,
-                $this->highestEstimateBefore($meter, $periodDate)
-            );
-            $consumption = max(0, $currentReading->reading_value - $previousReadingValue);
-        }
+        // First bill for this meter - use current reading as starting point
+        $previousReadingValue = ($closing
+            ? $this->closingStartValue($closing)
+            : $this->startValue($meter, $billing->account_id, $periodDate)) ?? $currentReading->reading_value;
+        $consumption = max(0, $currentReading->reading_value - $previousReadingValue);
 
         // Skip if consumption is below minimum and zero bills not allowed
         if ($consumption < config('billing.generation.minimum_consumption', 0)
@@ -222,9 +231,11 @@ class BillingService
         );
 
         // Create billing detail
-        $description = $currentReading->isEstimated()
-            ? "Estimated consumption for {$meter->meter_name}"
-            : "Consumption for {$meter->meter_name}";
+        $description = match (true) {
+            $closing !== null => "Final usage for {$meter->meter_name}, up to {$closing->handover_date->format('d M Y')}",
+            $currentReading->isEstimated() => "Estimated consumption for {$meter->meter_name}",
+            default => "Consumption for {$meter->meter_name}",
+        };
 
         $detail = BillingDetail::create([
             'billing_id' => $billing->id,
@@ -245,6 +256,80 @@ class BillingService
         ]);
 
         return $detail;
+    }
+
+    /**
+     * Reading value an account's bill for the period starts from. Null when the meter has no earlier reading.
+     */
+    protected function startValue(Meter $meter, int $accountId, Carbon $periodDate): ?float
+    {
+        // A holder who took the meter over pays only from the handover reading.
+        $opening = MeterHandover::with('reading')
+            ->where('meter_id', $meter->id)
+            ->where('to_account_id', $accountId)
+            ->whereNotNull('meter_reading_id')
+            ->whereDate('handover_date', '<=', $periodDate->copy()->endOfMonth())
+            ->latest('handover_date')
+            ->latest('id')
+            ->first();
+
+        if ($opening?->handover_date->gte($periodDate->copy()->startOfMonth())) {
+            return (float) $opening->reading->reading_value;
+        }
+
+        $previousReading = $this->getPreviousReading($meter, $periodDate);
+        if (!$previousReading) {
+            return null;
+        }
+
+        // Bill from the highest estimate charged so far until real readings pass it, so an
+        // over-estimate comes back to the customer as usage instead of being lost.
+        return (float) max(
+            $previousReading->reading_value,
+            $this->highestEstimateBefore($meter, $periodDate, $opening?->handover_date)
+        );
+    }
+
+    /**
+     * Where the previous holder's final bill starts: their last bill, or as usual if that month has no bill yet.
+     */
+    public function closingStartValue(MeterHandover $closing): ?float
+    {
+        $lastBill = Billing::where('account_id', $closing->from_account_id)
+            ->where('billing_period', '>=', $closing->handover_date->format('Y-m'))
+            ->whereNotIn('status', ['voided'])
+            ->whereHas('details', fn ($q) => $q->where('meter_id', $closing->meter_id))
+            ->latest('billing_period')
+            ->first();
+
+        return $lastBill
+            ? (float) $lastBill->details()->where('meter_id', $closing->meter_id)->max('current_reading_value')
+            : $this->startValue($closing->meter, $closing->from_account_id, $closing->handover_date->copy());
+    }
+
+    /**
+     * Add debt the account agreed to take over from a previous holder, as its own line.
+     */
+    protected function addTransferredDebt(Account $account, Billing $billing): float
+    {
+        $total = 0;
+
+        foreach (MeterHandover::with(['reading', 'fromAccount'])->awaitingTransferredDebt($account->id)->get() as $handover) {
+            BillingDetail::create([
+                'billing_id' => $billing->id,
+                'meter_id' => $handover->meter_id,
+                'previous_reading_value' => $handover->reading?->reading_value ?? 0,
+                'current_reading_value' => $handover->reading?->reading_value ?? 0,
+                'units_used' => 0,
+                'rate' => 0,
+                'amount' => $handover->transferred_amount,
+                'description' => "Balance taken over from {$handover->fromAccount->name} on {$handover->handover_date->format('d M Y')}",
+            ]);
+            $handover->update(['transferred_billing_id' => $billing->id]);
+            $total += (float) $handover->transferred_amount;
+        }
+
+        return $total;
     }
 
     /**
@@ -300,10 +385,12 @@ class BillingService
     }
 
     // shortcut: assumes a meter's register only counts up; a rollover needs a meter replacement record.
-    protected function highestEstimateBefore(Meter $meter, Carbon $periodDate): float
+    protected function highestEstimateBefore(Meter $meter, Carbon $periodDate, ?Carbon $since = null): float
     {
         return (float) MeterReading::where('meter_id', $meter->id)
             ->where('reading_date', '<', $periodDate->copy()->startOfMonth())
+            // An over-estimate billed to a previous holder is not the new holder's credit.
+            ->when($since, fn ($q) => $q->whereDate('reading_date', '>', $since))
             ->estimated() // stored as legacy 'automatic'
             ->get()
             ->max('reading_value');

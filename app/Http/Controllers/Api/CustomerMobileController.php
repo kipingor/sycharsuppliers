@@ -46,7 +46,7 @@ class CustomerMobileController extends Controller
 
     public function bills(Request $request): JsonResponse
     {
-        $accountIds = $this->accountIds($request->user());
+        $accountIds = $request->user()->accountIds();
         $query = Billing::whereIn('account_id', $accountIds)->with(['account', 'details.meter']);
 
         if ($request->filled('status') && $request->input('status') !== 'all') {
@@ -60,7 +60,7 @@ class CustomerMobileController extends Controller
 
     public function payments(Request $request): JsonResponse
     {
-        $payments = Payment::whereIn('account_id', $this->accountIds($request->user()))
+        $payments = Payment::whereIn('account_id', $request->user()->accountIds())
             ->with(['account', 'allocations.billing'])
             ->latest('payment_date')
             ->paginate(50);
@@ -70,7 +70,7 @@ class CustomerMobileController extends Controller
 
     public function payment(Request $request, Payment $payment): JsonResponse
     {
-        $accountIds = array_map('intval', $this->accountIds($request->user()));
+        $accountIds = $request->user()->accountIds();
         abort_unless(in_array((int) $payment->account_id, $accountIds, true), 404);
 
         $payment->load(['account', 'allocations.billing']);
@@ -102,7 +102,7 @@ class CustomerMobileController extends Controller
 
     public function dashboard(Request $request): JsonResponse
     {
-        $accountIds = $this->accountIds($request->user());
+        $accountIds = $request->user()->accountIds();
         $billings = Billing::whereIn('account_id', $accountIds)->whereNotIn('status', ['voided']);
         $payments = Payment::whereIn('account_id', $accountIds)->where('status', 'completed');
         $meters = $request->user()->meters();
@@ -134,14 +134,5 @@ class CustomerMobileController extends Controller
             'meters' => $meters,
             'is_first_login' => blank($resident->address),
         ];
-    }
-
-    private function accountIds(Resident $resident): array
-    {
-        return $resident->meters()
-            ->whereNotNull('account_id')
-            ->pluck('account_id')
-            ->unique()
-            ->all();
     }
 }

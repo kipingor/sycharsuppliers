@@ -184,8 +184,7 @@ class CreditNoteController extends Controller
                 'created_by'          => Auth::id(),
             ]);
 
-            $billing->refresh()->load(['allocations.payment', 'directPayments', 'creditNotes']);
-            $this->syncBillSettlement($billing);
+            $billing->syncSettlement();
         });
 
         return redirect()
@@ -215,37 +214,9 @@ class CreditNoteController extends Controller
                 'voided_by'   => Auth::id(),
             ]);
 
-            $billing = Billing::with(['allocations.payment', 'directPayments', 'creditNotes'])
-                ->lockForUpdate()
-                ->findOrFail($creditNote->billing_id);
-            $this->syncBillSettlement($billing);
+            Billing::query()->lockForUpdate()->findOrFail($creditNote->billing_id)->syncSettlement();
         });
 
         return back()->with('success', 'Credit note voided and billing balance restored.');
-    }
-
-    private function syncBillSettlement(Billing $billing): void
-    {
-        $balance = $billing->balance;
-        $paid = $billing->paid_amount;
-        $credited = $billing->creditNotes->where('status', 'applied')->sum('amount');
-
-        if ($balance <= 0) {
-            $status = $credited > 0 && $paid < (float) $billing->total_amount
-                ? 'written_off'
-                : 'paid';
-            $paidAt = $status === 'paid' ? ($billing->paid_at ?? now()) : null;
-        } else {
-            $status = $paid + $credited > 0
-                ? 'partially_paid'
-                : ($billing->due_date && $billing->due_date->isPast() ? 'overdue' : 'pending');
-            $paidAt = null;
-        }
-
-        $billing->update([
-            'amount_due' => $balance,
-            'status' => $status,
-            'paid_at' => $paidAt,
-        ]);
     }
 }

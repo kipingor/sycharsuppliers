@@ -353,8 +353,11 @@ class MeterController extends Controller
             'readings' => $readings,
             'billing_details' => $billingDetails,
             'bills' => $bills,
+            'holders' => MeterHandoverController::history($meter),
             'can' => [
                 'update' => Auth::user()->can('update', $meter),
+                'handOver' => $meter->isActive() && $meter->isIndividualMeter() && $meter->account_id
+                    && Auth::user()->can('update', $meter) && Auth::user()->can('create', Account::class),
                 'delete' => Auth::user()->can('delete', $meter),
                 'createReading' => Auth::user()->can('createReading', $meter),
                 'manageSubMeters' => Auth::user()->can('manageSubMeters', $meter),

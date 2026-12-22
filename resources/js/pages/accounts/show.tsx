@@ -56,6 +56,7 @@ interface ShowAccountProps {
     account: Account;
     balance: number;
     overdueAmount: number;
+    cleared: boolean;
     can: { update: boolean; delete: boolean; sendEmail: boolean };
 }
 
@@ -72,7 +73,7 @@ const statusBadge: Record<string, string> = {
 };
 
 export default function ShowAccount() {
-    const { account, balance, overdueAmount, can } = usePage<SharedData & ShowAccountProps>().props;
+    const { account, balance, overdueAmount, cleared, can } = usePage<SharedData & ShowAccountProps>().props;
     const [activeTab, setActiveTab] = useState('meters');
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -132,6 +133,13 @@ export default function ShowAccount() {
                                     <Mail size={16} className="mr-2" /> Send Overdue Statement
                                 </Button>
                             </Link>
+                        )}
+                        {cleared && (
+                            <a href={route('accounts.clearance', account.id)}>
+                                <Button variant="outline" size="sm">
+                                    <FileText size={16} className="mr-2" /> Clearance Letter
+                                </Button>
+                            </a>
                         )}
                         <Link href={route('accounts.statement', account.id)}>
                             <Button variant="outline" size="sm">

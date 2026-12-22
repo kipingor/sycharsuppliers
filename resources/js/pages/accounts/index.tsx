@@ -109,6 +109,11 @@ export default function AccountsIndex() {
                             </Button>
                         )}
                         {can.create && (
+                            <Link href={route('accounts.repairs')}>
+                                <Button variant="outline">Renamed accounts</Button>
+                            </Link>
+                        )}
+                        {can.create && (
                             <Link href={route('accounts.create')}>
                                 <Button className="flex w-full items-center gap-2 sm:w-auto">
                                     <PlusCircle size={18} /> Create Account

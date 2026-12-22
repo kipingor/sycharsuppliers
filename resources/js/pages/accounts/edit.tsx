@@ -23,9 +23,10 @@ interface Account {
 
 interface EditAccountProps {
     account: Account;
+    meters: { id: number; meter_number: string }[];
 }
 
-export default function EditAccount({ account }: EditAccountProps) {
+export default function EditAccount({ account, meters }: EditAccountProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Accounts', href: route('accounts.index') },
         { title: account.name, href: route('accounts.show', account.id) },
@@ -103,6 +104,23 @@ export default function EditAccount({ account }: EditAccountProps) {
                                     placeholder="e.g. John Doe or Unit 12A"
                                 />
                                 {errors.name && <p className="text-sm text-destructive mt-1">{errors.name}</p>}
+                                {data.name.trim() !== account.name && (
+                                    <Alert className="mt-2">
+                                        <AlertTriangle className="h-4 w-4" />
+                                        <AlertDescription>
+                                            <p>
+                                                Correcting a spelling, or is this a new person? A new name also shows on all old bills, and the
+                                                old debt stays on this account.
+                                                {meters.length > 0 && ' For a new owner or tenant, hand the meter over instead:'}
+                                            </p>
+                                            {meters.map(meter => (
+                                                <Link key={meter.id} href={route('meters.handover.create', meter.id)} className="underline">
+                                                    Hand over {meter.meter_number}
+                                                </Link>
+                                            ))}
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

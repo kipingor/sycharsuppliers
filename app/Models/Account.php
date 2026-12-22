@@ -243,6 +243,40 @@ class Account extends Model implements Auditable
     }
 
     /**
+     * Billed minus paid minus credited, as on the account statement. Negative means the account is in credit.
+     */
+    public function ledgerBalance(): float
+    {
+        $billed = $this->billings()->whereNotIn('status', ['voided'])->sum('total_amount');
+        $credited = CreditNote::where('status', 'applied')
+            ->whereHas('billing', fn ($q) => $q->where('account_id', $this->id)->whereNotIn('status', ['voided']))
+            ->sum('amount');
+
+        return round($billed - $this->payments()->whereNull('deleted_at')->whereNotIn('status', ['failed', 'reversed'])->sum('amount') - $credited, 2);
+    }
+
+    /** True once this account has passed its last meter to someone else. */
+    public function hasBeenHandedOver(): bool
+    {
+        return $this->status === 'inactive'
+            && MeterHandover::where('from_account_id', $this->id)->exists();
+    }
+
+    /** Closed after a handover with nothing left to pay. */
+    public function isCleared(): bool
+    {
+        return $this->hasBeenHandedOver()
+            && $this->ledgerBalance() <= 0
+            && $this->billings()->whereIn('status', ['pending', 'partially_paid', 'overdue'])->where('amount_due', '>', 0)->doesntExist();
+    }
+
+    public static function nextAccountNumber(): string
+    {
+        // Deleted accounts keep their number, so they count too.
+        return 'ACC' . str_pad((string) (((int) static::withTrashed()->max('id')) + 1), 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * Get total amount due (before payments)
      *
      * @return float Total amount from all outstanding bills

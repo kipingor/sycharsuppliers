@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\MeterController;
+use App\Http\Controllers\MeterHandoverController;
 use App\Http\Controllers\MeterReadingController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\CreditNoteController;
@@ -87,6 +88,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{meter}', [MeterController::class, 'show'])->name('show');
         Route::get('/{meter}/replace', [MeterController::class, 'replacementForm'])->name('replace.create');
         Route::post('/{meter}/replace', [MeterController::class, 'replace'])->name('replace');
+        Route::get('/{meter}/handover', [MeterHandoverController::class, 'create'])->name('handover.create');
+        Route::post('/{meter}/handover', [MeterHandoverController::class, 'store'])->name('handover');
         Route::put('/{meter}', [MeterController::class, 'update'])->name('update');
         Route::delete('/{meter}', [MeterController::class, 'destroy'])->name('destroy');
         Route::get('/{meter}/edit', [MeterController::class, 'edit'])->name('edit');

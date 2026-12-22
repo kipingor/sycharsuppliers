@@ -31,7 +31,8 @@ class StorePaymentRequest extends FormRequest
             'account_id' => [
                 'required',
                 'integer',
-                Rule::exists('accounts', 'id')->where('status', 'active'),
+                // Closed accounts still owe after a handover, so their payments must be accepted.
+                Rule::exists('accounts', 'id')->whereIn('status', ['active', 'inactive']),
             ],
             'amount' => [
                 'required',
@@ -91,7 +92,7 @@ class StorePaymentRequest extends FormRequest
     {
         return [
             'account_id.required' => 'Please select an account for this payment.',
-            'account_id.exists' => 'The selected account must be active.',
+            'account_id.exists' => 'The selected account must not be suspended.',
             'amount.required' => 'Payment amount is required.',
             'amount.min' => 'Payment amount must be at least 0.01.',
             'amount.max' => 'Payment amount cannot exceed 9,999,999.99.',

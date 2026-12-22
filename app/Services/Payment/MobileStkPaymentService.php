@@ -29,11 +29,9 @@ class MobileStkPaymentService
             ]);
         }
 
-        $belongsToResident = $resident->meters()
-            ->where('account_id', $account->id)
-            ->exists();
+        $payable = $account->isActive() || ($account->hasBeenHandedOver() && $account->ledgerBalance() > 0);
 
-        if (!$belongsToResident || $account->status !== 'active') {
+        if (!in_array($account->id, $resident->accountIds(), true) || !$payable) {
             throw ValidationException::withMessages([
                 'account_id' => ['This account is not available to the signed-in resident.'],
             ]);
