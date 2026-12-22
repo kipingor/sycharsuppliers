@@ -383,7 +383,7 @@ class Billing extends Model implements Auditable
      */
     public function getFormattedPeriod(): string
     {
-        return Carbon::createFromFormat('Y-m', $this->billing_period)->format('F Y');
+        return Carbon::createFromFormat('!Y-m', $this->billing_period)->format('F Y');
     }
 
     /**

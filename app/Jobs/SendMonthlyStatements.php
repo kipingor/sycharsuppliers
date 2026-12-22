@@ -32,12 +32,7 @@ class SendMonthlyStatements implements ShouldQueue
         $failed = 0;
 
         Account::query()
-            ->where(fn ($q) => $q->where('status', 'active')
-                // Suspended accounts still owe money, until two months into the suspension.
-                // No suspended_at (older records) means we can't tell, so they still get one.
-                ->orWhere(fn ($q) => $q->where('status', 'suspended')
-                    ->where(fn ($q) => $q->whereNull('suspended_at')
-                        ->orWhere('suspended_at', '>=', now()->subMonthsNoOverflow(2)))))
+            ->receivesStatements()
             ->each(function (Account $account) use ($generator, $start, $end, $month, &$sent, &$failed) {
                 foreach ($account->billRecipients() as $email) {
                     if ($this->alreadySent($account, $email, $month)) {
