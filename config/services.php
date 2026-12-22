@@ -48,6 +48,25 @@ return [
         'callback_url' => env('MPESA_CALLBACK_URL', rtrim(env('APP_URL', 'https://sycharsuppliers.com'), '/').'/api/webhooks/mpesa'),
     ],
 
+    // SMS. Also needs "Enable SMS notifications" in System Settings.
+    'africastalking' => [
+        'username' => env('AFRICASTALKING_USERNAME', 'sandbox'),
+        'api_key' => env('AFRICASTALKING_API_KEY'),
+        'sender_id' => env('AFRICASTALKING_SENDER_ID'),
+    ],
+
+    // WhatsApp Cloud API. Both templates need a document header and approval by Meta.
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'version' => env('WHATSAPP_API_VERSION', 'v26.0'),
+        'language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'en'),
+        'templates' => [
+            'bills' => env('WHATSAPP_BILL_TEMPLATE', 'water_bill'),
+            'statements' => env('WHATSAPP_STATEMENT_TEMPLATE', 'account_statement'),
+        ],
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
