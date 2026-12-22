@@ -354,6 +354,36 @@ class Billing extends Model implements Auditable
     }
 
     /**
+     * Set the amount due and status from the payments and credit notes on this bill.
+     */
+    public function syncSettlement(): void
+    {
+        $this->refresh()->load(['allocations.payment', 'directPayments', 'creditNotes']);
+
+        $balance = $this->balance;
+        $paid = $this->paid_amount;
+        $credited = $this->creditNotes->where('status', 'applied')->sum('amount');
+
+        if ($balance <= 0) {
+            $status = $credited > 0 && $paid < (float) $this->total_amount
+                ? 'written_off'
+                : 'paid';
+            $paidAt = $status === 'paid' ? ($this->paid_at ?? now()) : null;
+        } else {
+            $status = $paid + $credited > 0
+                ? 'partially_paid'
+                : ($this->due_date && $this->due_date->isPast() ? 'overdue' : 'pending');
+            $paidAt = null;
+        }
+
+        $this->update([
+            'amount_due' => $balance,
+            'status' => $status,
+            'paid_at' => $paidAt,
+        ]);
+    }
+
+    /**
      * Get days until due (negative if overdue)
      *
      * @return int

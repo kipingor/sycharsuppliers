@@ -63,9 +63,7 @@ class AccountController extends Controller
         ], ['extra_emails.*.email' => ':input is not a valid email address.']);
 
         // Generate unique account number
-        $lastAccount = Account::orderBy('id', 'desc')->first();
-        $nextId = $lastAccount ? $lastAccount->id + 1 : 1;
-        $validated['account_number'] = 'ACC' . str_pad($nextId, 6, '0', STR_PAD_LEFT);
+        $validated['account_number'] = Account::nextAccountNumber();
         $validated['activated_at'] = $validated['status'] === 'active' ? now() : null;
 
         $account = Account::create($validated);
@@ -101,6 +99,7 @@ class AccountController extends Controller
             'account' => $account->makeVisible('extra_emails'),
             'balance' => $balance,
             'overdueAmount' => $overdueAmount,
+            'cleared' => $account->isCleared(),
             'can' => [
                 'update' => Auth::user()->can('update', $account),
                 'delete' => Auth::user()->can('delete', $account),
@@ -113,6 +112,7 @@ class AccountController extends Controller
     {
         $this->authorize('update', $account);
         return Inertia::render('accounts/edit', [
+            'meters' => $account->meters()->active()->get(['id', 'meter_number']),
             'account' => $account->makeVisible('extra_emails'),
         ]);
     }
@@ -186,11 +186,8 @@ class AccountController extends Controller
                     continue;
                 }
 
-                $lastAccount = Account::orderBy('id', 'desc')->first();
-                $nextId = $lastAccount ? $lastAccount->id + 1 : 1;
-
                 Account::create([
-                    'account_number' => 'ACC' . str_pad($nextId, 6, '0', STR_PAD_LEFT),
+                    'account_number' => Account::nextAccountNumber(),
                     'name' => $resident->name,
                     'email' => $resident->email,
                     'phone' => $resident->phone,

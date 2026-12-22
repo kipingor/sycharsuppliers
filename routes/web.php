@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountRepairController;
 use App\Http\Controllers\AccountStatementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailLogController;
@@ -17,6 +18,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ── Accounts ────────────────────────────────────────────────────────────
+    // Before the resource, so "repairs" is not read as an account id.
+    Route::get('accounts/repairs', [AccountRepairController::class, 'index'])->name('accounts.repairs');
+    Route::post('accounts/repairs/{audit}/dismiss', [AccountRepairController::class, 'dismiss'])->name('accounts.repairs.dismiss');
     Route::resource('accounts', AccountController::class);
     Route::post('accounts/generate-from-residents', [AccountController::class, 'generateFromResidents'])
         ->name('accounts.generate-from-residents');
@@ -24,6 +28,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/statement',          [AccountStatementController::class, 'show'])->name('statement');
         Route::get('/statement/download', [AccountStatementController::class, 'download'])->name('statement.download');
         Route::post('/statement/send',    [AccountStatementController::class, 'send'])->name('statement.send');
+        Route::get('/clearance',          [AccountStatementController::class, 'clearance'])->name('clearance');
+        Route::get('/repair',             [AccountRepairController::class, 'create'])->name('repair.create');
+        Route::post('/repair',            [AccountRepairController::class, 'store'])->name('repair');
     });
 
     // ── Residents ────────────────────────────────────────────────────────────

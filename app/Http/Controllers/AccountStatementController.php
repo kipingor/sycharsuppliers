@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\MeterHandover;
 use App\Services\Billing\AccountStatementGenerator;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -52,6 +54,25 @@ class AccountStatementController extends Controller
         return $this->generator
             ->generatePdf($account, $start, $end)
             ->download("account_statement_{$account->account_number}_{$start}_to_{$end}.pdf");
+    }
+
+    // ── Clearance letter for a holder who passed the house on ──────────────
+    public function clearance(Account $account)
+    {
+        $this->authorize('view', $account);
+
+        if (!$account->isCleared()) {
+            return back()->with('error', 'A clearance letter is available once the account is closed and nothing is owing.');
+        }
+
+        $handovers = MeterHandover::with(['meter', 'reading'])
+            ->where('from_account_id', $account->id)
+            ->orderBy('handover_date')
+            ->get();
+
+        return Pdf::loadView('statements.clearance', ['account' => $account, 'handovers' => $handovers])
+            ->setPaper('a4')
+            ->download("clearance_{$account->account_number}.pdf");
     }
 
     // ── Email statement ────────────────────────────────────────────────────
