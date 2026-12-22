@@ -5,6 +5,7 @@ namespace App\Services\Billing;
 use App\Models\Meter;
 use App\Models\MeterReading;
 use App\Models\Billing;
+use App\Models\Account;
 use App\Services\Audit\AuditService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -187,6 +188,28 @@ class BulkMeterService
 
         DB::beginTransaction();
         try {
+            $accountIds = collect([$bulkMeter->account_id])
+                ->merge($subMeters->pluck('account_id'))
+                ->filter()
+                ->unique()
+                ->sort()
+                ->values();
+
+            Account::query()
+                ->whereIn('id', $accountIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $existing = Billing::whereIn('account_id', $accountIds)
+                ->where('billing_period', $billingPeriod)
+                ->whereNotIn('status', ['voided'])
+                ->first();
+
+            if ($existing) {
+                throw new \InvalidArgumentException("Bill already exists for this period (Bill #{$existing->id})");
+            }
+
             $subBills = [];
 
             // Generate bills for each sub-meter first
@@ -248,6 +271,7 @@ class BulkMeterService
             'account_id' => $account->id,
             'billing_period' => $billingPeriod,
             'total_amount' => 0, // Will be calculated by BillingService
+            'amount_due' => 0, // Will be calculated by BillingService
             'status' => 'pending',
             'issued_at' => now(),
             'due_date' => now()->addDays((int) config('billing.generation.due_days', 14)),
@@ -286,6 +310,7 @@ class BulkMeterService
             'account_id' => $account->id,
             'billing_period' => $billingPeriod,
             'total_amount' => $totalAmount,
+            'amount_due' => $totalAmount,
             'status' => 'pending',
             'issued_at' => now(),
             'due_date' => now()->addDays((int) config('billing.generation.due_days', 14)),

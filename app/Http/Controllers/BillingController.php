@@ -16,6 +16,7 @@ use App\Services\Billing\StatementGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -95,15 +96,23 @@ class BillingController extends Controller
     /**
      * Show the form for creating a new bill
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Billing::class);
 
-        $currentMonth = now()->format('Y-m');
+        $validated = $request->validate([
+            'billing_period' => ['nullable', 'date_format:Y-m'],
+        ]);
+        $currentMonth = $validated['billing_period'] ?? now()->format('Y-m');
+        $periodStart = Carbon::createFromFormat('!Y-m', $currentMonth)->startOfMonth()->toDateString();
+        $periodEnd = Carbon::createFromFormat('!Y-m', $currentMonth)->endOfMonth()->toDateString();
 
         $accounts = Account::active()
-            ->whereHas('meters', function ($query) {
-                $query->where('status', 'active');
+            ->whereHas('meters', function ($query) use ($periodStart, $periodEnd) {
+                $query->where('status', 'active')
+                    ->whereHas('readings', function ($query) use ($periodStart, $periodEnd) {
+                        $query->whereBetween('reading_date', [$periodStart, $periodEnd]);
+                    });
             })
             ->whereDoesntHave('billings', function ($query) use ($currentMonth) {
                 $query->where('billing_period', $currentMonth)
@@ -130,7 +139,6 @@ class BillingController extends Controller
         return Inertia::render('billing/create', [
             'accounts' => $accounts,
             'current_month' => $currentMonth,
-            'total_accounts' => Account::active()->count(),
             'unbilled_accounts' => $accounts->count(),
             'can' => [
                 'create' => Auth::user()->can('create', Billing::class),

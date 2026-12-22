@@ -28,6 +28,10 @@ class DashboardController extends Controller
             'chartData' => $this->getChartData(),
             'recentActivity' => $this->getRecentActivity(),
             'accountSummary' => $this->getAccountSummary(),
+            'overdueAccounts' => $request->user()->can('viewAny', Account::class)
+                && ($request->user()->can('viewAny', Billing::class) || $request->user()->can('viewAny', Payment::class))
+                    ? $this->getOverdueAccounts()
+                    : [],
             'can' => [
                 'downloadReadingList' => $request->user()->can('export', MeterReading::class),
                 'viewReports' => $request->user()->can('viewAny', Billing::class) || $request->user()->can('viewAny', Payment::class),
@@ -62,10 +66,11 @@ class DashboardController extends Controller
             ->sum('amount');
 
         $pendingBilled = Billing::whereIn('status', ['pending', 'partially_paid', 'overdue'])->sum('amount_due');
-        $overdueBillsCount = Billing::where('status', 'pending')
-            ->where('due_date', '<', now())->count();
-        $overdueAmount = Billing::where('status', 'pending')
-            ->where('due_date', '<', now())->sum('amount_due');
+        $overdueBills = Billing::whereIn('status', ['pending', 'partially_paid', 'overdue'])
+            ->whereDate('due_date', '<', today())
+            ->where('amount_due', '>', 0);
+        $overdueBillsCount = (clone $overdueBills)->count();
+        $overdueAmount = $overdueBills->sum('amount_due');
 
         $readingsThisMonth = MeterReading::whereYear('reading_date', now()->year)
             ->whereMonth('reading_date', now()->month)->count();
@@ -88,6 +93,31 @@ class DashboardController extends Controller
             'metersUnread'    => max(0, $metersUnread),
             'collectionRate'  => $collectionRate,
         ];
+    }
+
+    protected function getOverdueAccounts(): array
+    {
+        $overdueBills = fn ($query) => $query
+            ->whereIn('status', ['pending', 'partially_paid', 'overdue'])
+            ->whereDate('due_date', '<', today())
+            ->where('amount_due', '>', 0);
+
+        return Account::query()
+            ->whereHas('billings', $overdueBills)
+            ->withSum(['billings as overdue_amount' => $overdueBills], 'amount_due')
+            ->withMin(['billings as oldest_due_date' => $overdueBills], 'due_date')
+            ->orderByDesc('overdue_amount')
+            ->limit(5)
+            ->get(['id', 'name', 'account_number'])
+            ->map(fn (Account $account) => [
+                'id' => $account->id,
+                'name' => $account->name,
+                'accountNumber' => $account->account_number,
+                'overdueAmount' => (float) $account->overdue_amount,
+                'oldestDueDate' => Carbon::parse($account->oldest_due_date)->format('d M Y'),
+                'href' => route('accounts.show', $account),
+            ])
+            ->all();
     }
 
     protected function getChartData(): array

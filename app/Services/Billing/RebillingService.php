@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Models\Billing;
 use App\Models\BillingDetail;
+use App\Models\Account;
 use App\Services\Audit\AuditService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -45,12 +46,31 @@ class RebillingService
             'reason' => $reason,
         ]);
 
-        if (!$originalBilling->canBeModified()) {
-            throw new \InvalidArgumentException('Original bill cannot be modified in current status');
-        }
-
         DB::beginTransaction();
         try {
+            Account::query()
+                ->whereKey($originalBilling->account_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $originalBilling = Billing::query()
+                ->lockForUpdate()
+                ->findOrFail($originalBilling->id);
+
+            if (!$originalBilling->canBeModified()) {
+                throw new \InvalidArgumentException('Original bill cannot be modified in current status');
+            }
+
+            $existing = Billing::where('account_id', $originalBilling->account_id)
+                ->where('billing_period', $originalBilling->billing_period)
+                ->where('id', '!=', $originalBilling->id)
+                ->whereNotIn('status', ['voided'])
+                ->first();
+
+            if ($existing) {
+                throw new \InvalidArgumentException("Bill already exists for this period (Bill #{$existing->id})");
+            }
+
             // Void original bill
             $originalBilling->update([
                 'status' => 'voided',

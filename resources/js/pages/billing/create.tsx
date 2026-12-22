@@ -6,8 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { AlertCircle, CheckCircle } from 'lucide-react';
+import { useEffect } from 'react';
 
 interface Account {
     id: number;
@@ -18,7 +19,6 @@ interface Account {
 interface CreateBillingPageProps {
     accounts: Account[];
     current_month: string;
-    total_accounts: number;
     unbilled_accounts: number;
     can: {
         create: boolean;
@@ -32,15 +32,41 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function CreateBilling() {
-    const { accounts, unbilled_accounts, total_accounts, current_month, can } = usePage<SharedData & CreateBillingPageProps>().props;
+    const { accounts, unbilled_accounts, current_month, can } = usePage<SharedData & CreateBillingPageProps>().props;
 
     const { data, setData, post, processing, errors } = useForm({
         account_id: '',
-        billing_period: new Date().toISOString().slice(0, 7), // YYYY-MM format
+        billing_period: current_month,
     });
+    const isPeriodSynchronized = data.billing_period === current_month;
+    const isSelectedAccountEligible = !data.account_id || accounts.some((account) => account.id.toString() === data.account_id);
+
+    useEffect(() => {
+        if (!isSelectedAccountEligible) {
+            setData('account_id', '');
+        }
+    }, [isSelectedAccountEligible, setData]);
+
+    const handleBillingPeriodChange = (billingPeriod: string) => {
+        if (!billingPeriod) {
+            return;
+        }
+
+        setData('billing_period', billingPeriod);
+        router.get(
+            route('billings.create'),
+            { billing_period: billingPeriod },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!isPeriodSynchronized || !isSelectedAccountEligible) {
+            return;
+        }
+
         post(route('billings.store'));
     };
 
@@ -64,14 +90,14 @@ export default function CreateBilling() {
 
                         <Alert>
                             <AlertDescription>
-                                {unbilled_accounts} of {total_accounts} accounts need billing for {current_month}
+                                {unbilled_accounts} accounts are ready to bill for {current_month}
                             </AlertDescription>
                         </Alert>
 
                         {accounts.length === 0 && (
                             <Alert variant="default" className="mb-4">
                                 <CheckCircle className="h-4 w-4" />
-                                <AlertDescription>All accounts have been billed for {current_month}. Great work!</AlertDescription>
+                                <AlertDescription>No unbilled accounts have meter readings for {current_month}.</AlertDescription>
                             </Alert>
                         )}
 
@@ -95,7 +121,7 @@ export default function CreateBilling() {
                                     </SelectContent>
                                 </Select>
                                 {errors.account_id && <p className="mt-1 text-sm text-red-600">{errors.account_id}</p>}
-                                <p className="mt-1 text-sm text-gray-500">Select the account to generate a bill for</p>
+                                <p className="mt-1 text-sm text-muted-foreground">Select the account to generate a bill for</p>
                             </div>
 
                             <div>
@@ -104,12 +130,12 @@ export default function CreateBilling() {
                                     id="billing_period"
                                     type="month"
                                     value={data.billing_period}
-                                    onChange={(e) => setData('billing_period', e.target.value)}
+                                    onChange={(e) => handleBillingPeriodChange(e.target.value)}
                                     disabled={!can.generate || processing}
                                     className="mt-1"
                                 />
                                 {errors.billing_period && <p className="mt-1 text-sm text-red-600">{errors.billing_period}</p>}
-                                <p className="mt-1 text-sm text-gray-500">The month and year for which to generate the bill</p>
+                                <p className="mt-1 text-sm text-muted-foreground">The month and year for which to generate the bill</p>
                             </div>
 
                             <Alert>
@@ -126,7 +152,7 @@ export default function CreateBilling() {
                                         Cancel
                                     </Button>
                                 </Link>
-                                <Button type="submit" disabled={!can.generate || processing}>
+                                <Button type="submit" disabled={!can.generate || processing || !isPeriodSynchronized || !isSelectedAccountEligible}>
                                     {processing ? 'Generating...' : 'Generate Bill'}
                                 </Button>
                             </div>

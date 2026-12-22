@@ -59,7 +59,7 @@ export default function ExpenseReport() {
                 {/* Summary cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[
-                        { label: 'Total Expenses', value: formatCurrency(summary.total_all), icon: TrendingDown, color: 'text-gray-600', bg: 'bg-gray-50 dark:bg-gray-900/30' },
+                        { label: 'Total Expenses', value: formatCurrency(summary.total_all), icon: TrendingDown, color: 'text-muted-foreground', bg: 'bg-muted' },
                         { label: 'Approved', value: formatCurrency(summary.total_approved), icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-50 dark:bg-green-950/30' },
                         { label: 'Pending', value: formatCurrency(summary.total_pending), icon: Clock, color: 'text-yellow-600', bg: 'bg-yellow-50 dark:bg-yellow-950/30' },
                         { label: 'Rejected', value: formatCurrency(summary.total_rejected), icon: XCircle, color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950/30' },

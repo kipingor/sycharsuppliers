@@ -117,13 +117,13 @@ export default function EditMeter() {
 
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Read-only Info */}
-                            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-md">
+                            <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-md">
                                 <div>
-                                    <Label className="text-xs text-gray-500">Meter ID</Label>
+                                    <Label className="text-xs text-muted-foreground">Meter ID</Label>
                                     <p className="text-sm font-medium">#{meter.id}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-gray-500">Initial Reading</Label>
+                                    <Label className="text-xs text-muted-foreground">Initial Reading</Label>
                                     <p className="text-sm font-medium">{meter.initial_reading} m³</p>
                                 </div>
                             </div>
@@ -152,7 +152,7 @@ export default function EditMeter() {
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                     Meter type cannot be changed after creation
                                 </p>
                             </div>
@@ -225,7 +225,7 @@ export default function EditMeter() {
                                     <div className="flex items-center justify-between">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="is_sub_meter">Is this a sub-meter?</Label>
-                                            <p className="text-sm text-gray-500">
+                                            <p className="text-sm text-muted-foreground">
                                                 Sub-meters are connected to a bulk meter
                                             </p>
                                         </div>

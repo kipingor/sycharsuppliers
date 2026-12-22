@@ -86,7 +86,7 @@ export default function Payments() {
         pending: 'bg-yellow-400/20 text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-300',
         completed: 'bg-green-400/20 text-green-700 dark:bg-green-400/10 dark:text-green-300',
         failed: 'bg-red-400/20 text-red-700 dark:bg-red-400/10 dark:text-red-300',
-        cancelled: 'bg-gray-400/20 text-gray-700 dark:bg-gray-400/10 dark:text-gray-300',
+        cancelled: 'bg-muted text-muted-foreground',
     };
 
     const handleDelete = (id: number) => {
@@ -126,7 +126,7 @@ export default function Payments() {
 
                 {payments.data.length === 0 ? (
                     <div className="py-12 text-center">
-                        <p className="text-gray-500 dark:text-gray-400">No payments found.</p>
+                        <p className="text-muted-foreground">No payments found.</p>
                         {can.create && (
                             <Link href={route('payments.create')}>
                                 <Button className="mt-4">Record Your First Payment</Button>
@@ -154,7 +154,7 @@ export default function Payments() {
                                             <div>
                                                 <p className="font-medium">{payment.account.name}</p>
                                                 {payment.account.account_number && (
-                                                    <p className="text-xs text-gray-500">{payment.account.account_number}</p>
+                                                    <p className="text-xs text-muted-foreground">{payment.account.account_number}</p>
                                                 )}
                                             </div>
                                         </TableCell>

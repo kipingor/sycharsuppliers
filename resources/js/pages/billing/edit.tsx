@@ -96,23 +96,23 @@ export default function EditBilling() {
 
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Bill Information (Read-only) */}
-                            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-md">
+                            <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-md">
                                 <div>
-                                    <Label className="text-xs text-gray-500">Account</Label>
+                                    <Label className="text-xs text-muted-foreground">Account</Label>
                                     <p className="text-sm font-medium">
                                         {bill.account?.name} ({bill.account?.account_number})
                                     </p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-gray-500">Billing Period</Label>
+                                    <Label className="text-xs text-muted-foreground">Billing Period</Label>
                                     <p className="text-sm font-medium">{bill.billing_period}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-gray-500">Status</Label>
+                                    <Label className="text-xs text-muted-foreground">Status</Label>
                                     <p className="text-sm font-medium capitalize">{bill.status.replace('_', ' ')}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-gray-500">Total Amount</Label>
+                                    <Label className="text-xs text-muted-foreground">Total Amount</Label>
                                     <p className="text-sm font-medium">{formatCurrency(bill.total_amount)}</p>
                                 </div>
                             </div>
@@ -131,7 +131,7 @@ export default function EditBilling() {
                                 {errors.due_date && (
                                     <p className="text-sm text-red-600 mt-1">{errors.due_date}</p>
                                 )}
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                     The date by which payment is due
                                 </p>
                             </div>
@@ -157,7 +157,7 @@ export default function EditBilling() {
                                     <Label className="mb-2 block">Billing Details (Read-only)</Label>
                                     <div className="border rounded-md overflow-hidden">
                                         <table className="w-full text-sm">
-                                            <thead className="bg-gray-50 dark:bg-gray-900">
+                                            <thead className="bg-muted">
                                                 <tr>
                                                     <th className="px-4 py-2 text-left">Meter</th>
                                                     <th className="px-4 py-2 text-right">Units</th>
@@ -171,7 +171,7 @@ export default function EditBilling() {
                                                         <td className="px-4 py-2">
                                                             {detail.meter?.meter_number || 'N/A'}
                                                             {detail.description && (
-                                                                <span className="text-xs text-gray-500 block">
+                                                                <span className="text-xs text-muted-foreground block">
                                                                     {detail.description}
                                                                 </span>
                                                             )}

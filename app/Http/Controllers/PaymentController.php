@@ -90,25 +90,29 @@ class PaymentController extends Controller
     /**
      * Show the form for creating a new payment
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Payment::class);
 
+        $accounts = Account::query()
+            ->where(fn ($q) => $q->where('status', 'active')
+                // Closed accounts that still owe, so the previous holder of a house can pay.
+                ->orWhere(fn ($q) => $q->where('status', 'inactive')->withOutstandingBalance()))
+            ->with(['billings' => function ($q) {
+                $q->whereNotIn('status', ['paid', 'voided', 'written_off']);
+            }])
+            ->get()
+            ->map(fn ($acc) => [
+                'id' => $acc->id,
+                'name' => $acc->name,
+                'account_number' => $acc->account_number,
+                'outstanding_balance' => $acc->getCurrentBalance()
+            ]);
+        $selectedAccount = $accounts->firstWhere('id', $request->integer('account_id'));
+
         return Inertia::render('payments/create', [
-            'accounts' => Account::query()
-                ->where(fn ($q) => $q->where('status', 'active')
-                    // Closed accounts that still owe, so the previous holder of a house can pay.
-                    ->orWhere(fn ($q) => $q->where('status', 'inactive')->withOutstandingBalance()))
-                ->with(['billings' => function ($q) {
-                    $q->whereNotIn('status', ['paid', 'voided', 'written_off']);
-                }])
-                ->get()
-                ->map(fn ($acc) => [
-                    'id' => $acc->id,
-                    'name' => $acc->name,
-                    'account_number' => $acc->account_number,
-                    'outstanding_balance' => $acc->getCurrentBalance()
-                ]),
+            'accounts' => $accounts,
+            'selectedAccountId' => $selectedAccount['id'] ?? null,
             'paymentMethods' => $this->getPaymentMethods(),
             'can' => [
                 'create' => Auth::user()->can('create', Payment::class),

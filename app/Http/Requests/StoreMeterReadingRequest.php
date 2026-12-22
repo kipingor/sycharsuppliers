@@ -74,7 +74,7 @@ class StoreMeterReadingRequest extends FormRequest
             }
 
             // Validate reading value
-            if ($this->reading !== null && $this->meter_id) {
+            if ($this->input('reading_value') !== null && $this->meter_id) {
                 $this->validateReadingValue($validator);
             }
 
@@ -124,6 +124,7 @@ class StoreMeterReadingRequest extends FormRequest
     protected function validateReadingValue($validator): void
     {
         $meter = Meter::find($this->meter_id);
+        $readingValue = $this->input('reading_value');
 
         if (!$meter) {
             return;
@@ -137,9 +138,9 @@ class StoreMeterReadingRequest extends FormRequest
 
         if ($previousReading) {
             // Current reading should not be less than previous (unless meter reset)
-            if ($this->reading < $previousReading->reading) {
+            if ($readingValue < $previousReading->reading) {
                 // Check if this is a reasonable reset scenario
-                $difference = $previousReading->reading - $this->reading;
+                $difference = $previousReading->reading - $readingValue;
 
                 // If difference is huge, likely meter was reset
                 if ($difference > 1000) {
@@ -152,7 +153,7 @@ class StoreMeterReadingRequest extends FormRequest
                         'reading_value',
                         sprintf(
                             'Reading (%s) is lower than previous reading (%s). Please verify.',
-                            $this->reading,
+                            $readingValue,
                             $previousReading->reading
                         )
                     );
@@ -160,7 +161,7 @@ class StoreMeterReadingRequest extends FormRequest
             }
 
             // Check for unreasonably high consumption
-            $consumption = $this->reading - $previousReading->reading;
+            $consumption = $readingValue - $previousReading->reading;
             $avgConsumption = $meter->getAverageMonthlyConsumption();
 
             if ($avgConsumption > 0 && $consumption > ($avgConsumption * 5)) {
@@ -176,7 +177,7 @@ class StoreMeterReadingRequest extends FormRequest
         }
 
         // Check for unreasonably high reading value
-        if ($this->reading > 999999) {
+        if ($readingValue > 999999) {
             $validator->errors()->add('reading_value', 'Reading value seems unreasonably high. Please verify.');
         }
     }
@@ -281,9 +282,9 @@ class StoreMeterReadingRequest extends FormRequest
         return [
             'meter_id.required' => 'Please select a meter',
             'meter_id.exists' => 'The selected meter does not exist',
-            'reading.required' => 'Reading value is required',
-            'reading.numeric' => 'Reading must be a number',
-            'reading.min' => 'Reading cannot be negative',
+            'reading_value.required' => 'Reading value is required',
+            'reading_value.numeric' => 'Reading must be a number',
+            'reading_value.min' => 'Reading cannot be negative',
             'reading_date.required' => 'Reading date is required',
             'reading_date.date' => 'Invalid date format',
             'reading_date.before_or_equal' => 'Reading date cannot be in the future',

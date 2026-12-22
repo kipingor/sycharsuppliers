@@ -144,7 +144,7 @@ export default function Residents({ residents, filters, can }: ResidentsProps) {
 
                 {residents.data.length === 0 ? (
                     <div className="text-center py-12">
-                        <p className="text-gray-500 dark:text-gray-400">No residents found.</p>
+                        <p className="text-muted-foreground">No residents found.</p>
                         {can.create && (
                             <Button
                                 onClick={() => setShowAddResidentModal(true)}

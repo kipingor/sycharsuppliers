@@ -181,12 +181,31 @@ class BillingOrchestrator
      */
     public function voidAndRegenerate(Billing $billing, string $reason, bool $regenerate = true): ?Billing
     {
-        if (!$billing->canBeModified()) {
-            throw new \InvalidArgumentException('Bill cannot be modified in current status');
-        }
-
         DB::beginTransaction();
         try {
+            Account::query()
+                ->whereKey($billing->account_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $billing = Billing::query()
+                ->lockForUpdate()
+                ->findOrFail($billing->id);
+
+            if (!$billing->canBeModified()) {
+                throw new \InvalidArgumentException('Bill cannot be modified in current status');
+            }
+
+            $existing = Billing::where('account_id', $billing->account_id)
+                ->where('billing_period', $billing->billing_period)
+                ->where('id', '!=', $billing->id)
+                ->whereNotIn('status', ['voided'])
+                ->first();
+
+            if ($existing) {
+                throw new \InvalidArgumentException("Bill already exists for this period (Bill #{$existing->id})");
+            }
+
             // Void the bill
             $billing->update([
                 'status' => 'voided',

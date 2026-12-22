@@ -54,7 +54,7 @@ const TYPE_CLASSES: Record<string, string> = {
     billing_error:          'bg-red-400/15 text-red-700 dark:text-red-400',
     goodwill:               'bg-purple-400/15 text-purple-700 dark:text-purple-400',
     bad_debt_writeoff:      'bg-orange-400/15 text-orange-700 dark:text-orange-400',
-    other:                  'bg-gray-400/15 text-gray-600',
+    other:                  'bg-muted text-muted-foreground',
 };
 
 export default function CreditNotesIndex() {
@@ -166,7 +166,7 @@ export default function CreditNotesIndex() {
                                                 )}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge className={TYPE_CLASSES[note.type] ?? 'bg-gray-100'}>
+                                                <Badge className={TYPE_CLASSES[note.type] ?? 'bg-muted text-muted-foreground'}>
                                                     {TYPE_LABELS[note.type] ?? note.type}
                                                 </Badge>
                                             </TableCell>
@@ -182,7 +182,7 @@ export default function CreditNotesIndex() {
                                                 <Badge className={
                                                     note.status === 'applied'
                                                         ? 'bg-lime-400/20 text-lime-700 dark:text-lime-300'
-                                                        : 'bg-gray-400/15 text-gray-600'
+                                                        : 'bg-muted text-muted-foreground'
                                                 }>
                                                     {note.status}
                                                 </Badge>

@@ -68,7 +68,7 @@ export default function PaymentShow() {
         pending: "bg-yellow-400/20 text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-300",
         completed: "bg-green-400/20 text-green-700 dark:bg-green-400/10 dark:text-green-300",
         failed: "bg-red-400/20 text-red-700 dark:bg-red-400/10 dark:text-red-300",
-        cancelled: "bg-gray-400/20 text-gray-700 dark:bg-gray-400/10 dark:text-gray-300",
+        cancelled: "bg-muted text-muted-foreground",
     };
 
     const reconciliationClasses: Record<string, string> = {
@@ -114,7 +114,7 @@ export default function PaymentShow() {
                 <div className="flex justify-between items-start mb-4">
                     <div>
                         <h1 className="text-2xl font-bold">Payment #{payment.id}</h1>
-                        <p className="text-gray-500 text-sm mt-1">
+                        <p className="text-muted-foreground text-sm mt-1">
                             {new Date(payment.payment_date).toLocaleDateString()}
                         </p>
                     </div>
@@ -160,11 +160,11 @@ export default function PaymentShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Account Name</p>
+                                <p className="text-xs text-muted-foreground">Account Name</p>
                                 <p className="font-medium">{payment.account?.name || 'N/A'}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Account Number</p>
+                                <p className="text-xs text-muted-foreground">Account Number</p>
                                 <p className="font-medium">{payment.account?.account_number || 'N/A'}</p>
                             </div>
                         </CardContent>
@@ -177,15 +177,15 @@ export default function PaymentShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Amount</p>
+                                <p className="text-xs text-muted-foreground">Amount</p>
                                 <p className="font-medium text-lg">{formatCurrency(payment.amount)}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Payment Method</p>
+                                <p className="text-xs text-muted-foreground">Payment Method</p>
                                 <p className="font-medium capitalize">{payment.method}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Reference</p>
+                                <p className="text-xs text-muted-foreground">Reference</p>
                                 <p className="font-medium">{payment.reference || payment.transaction_id || 'N/A'}</p>
                             </div>
                         </CardContent>
@@ -198,27 +198,27 @@ export default function PaymentShow() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Payment Status</p>
+                                <p className="text-xs text-muted-foreground">Payment Status</p>
                                 <Badge className={statusClasses[payment.status.toLowerCase()] || statusClasses.pending}>
                                     {payment.status}
                                 </Badge>
                             </div>
                             {payment.reconciliation_status && (
                                 <div>
-                                    <p className="text-xs text-gray-500">Reconciliation</p>
+                                    <p className="text-xs text-muted-foreground">Reconciliation</p>
                                     <Badge className={reconciliationClasses[payment.reconciliation_status.toLowerCase()]}>
                                         {payment.reconciliation_status}
                                     </Badge>
                                 </div>
                             )}
                             <div>
-                                <p className="text-xs text-gray-500">Payment Date</p>
+                                <p className="text-xs text-muted-foreground">Payment Date</p>
                                 <p className="font-medium">
                                     {new Date(payment.payment_date).toLocaleDateString()}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Recorded On</p>
+                                <p className="text-xs text-muted-foreground">Recorded On</p>
                                 <p className="font-medium">
                                     {new Date(payment.created_at).toLocaleDateString()}
                                 </p>
@@ -236,17 +236,17 @@ export default function PaymentShow() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="grid grid-cols-3 gap-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-md mb-4">
+                        <div className="grid grid-cols-3 gap-4 p-4 bg-muted rounded-md mb-4">
                             <div>
-                                <p className="text-xs text-gray-500">Total Payment</p>
+                                <p className="text-xs text-muted-foreground">Total Payment</p>
                                 <p className="font-medium text-lg">{formatCurrency(payment.amount)}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Allocated</p>
+                                <p className="text-xs text-muted-foreground">Allocated</p>
                                 <p className="font-medium text-lg">{formatCurrency(totalAllocated)}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Unallocated</p>
+                                <p className="text-xs text-muted-foreground">Unallocated</p>
                                 <p className={`font-medium text-lg ${unallocated > 0 ? 'text-yellow-600' : ''}`}>
                                     {formatCurrency(unallocated)}
                                 </p>
@@ -299,7 +299,7 @@ export default function PaymentShow() {
                             </Table>
                         ) : (
                             <div className="text-center py-8">
-                                <p className="text-gray-500">No allocations yet. Payment is unallocated.</p>
+                                <p className="text-muted-foreground">No allocations yet. Payment is unallocated.</p>
                             </div>
                         )}
                     </CardContent>

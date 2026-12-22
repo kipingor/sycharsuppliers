@@ -376,7 +376,7 @@ export default function BillShow() {
         overdue:        'bg-pink-400/15 text-pink-700 dark:bg-pink-400/10 dark:text-pink-400',
         partially_paid: 'bg-blue-400/15 text-blue-700 dark:bg-blue-400/10 dark:text-blue-400',
         written_off: 'bg-amber-400/15 text-amber-700 dark:bg-amber-400/10 dark:text-amber-400',
-        voided:         'bg-gray-400/15 text-gray-700 dark:bg-gray-400/10 dark:text-gray-400',
+        voided:         'bg-muted text-muted-foreground',
     };
 
     const creditNoteTypeClasses: Record<string, string> = {
@@ -384,7 +384,7 @@ export default function BillShow() {
         billing_error:          'bg-red-400/15 text-red-700 dark:text-red-400',
         goodwill:               'bg-purple-400/15 text-purple-700 dark:text-purple-400',
         bad_debt_writeoff:      'bg-orange-400/15 text-orange-700 dark:text-orange-400',
-        other:                  'bg-gray-400/15 text-gray-700 dark:text-gray-400',
+        other:                  'bg-muted text-muted-foreground',
     };
 
     const creditNoteTypeLabels: Record<string, string> = {
@@ -464,7 +464,7 @@ export default function BillShow() {
                 <div className="flex justify-between items-start mb-4">
                     <div>
                         <h1 className="text-2xl font-bold">Bill #{bill.id}</h1>
-                        <p className="text-gray-500 text-sm mt-1">
+                        <p className="text-muted-foreground text-sm mt-1">
                             {bill.summary?.formatted_period || bill.billing_period}
                             {navigation?.position && navigation.total > 0 && (
                                 <span className="ml-2">
@@ -556,11 +556,11 @@ export default function BillShow() {
                         <CardHeader><CardTitle>Account Information</CardTitle></CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Account Name</p>
+                                <p className="text-xs text-muted-foreground">Account Name</p>
                                 <p className="font-medium">{bill.account?.name || 'N/A'}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Account Number</p>
+                                <p className="text-xs text-muted-foreground">Account Number</p>
                                 <p className="font-medium">{bill.account?.account_number || 'N/A'}</p>
                             </div>
                         </CardContent>
@@ -570,7 +570,7 @@ export default function BillShow() {
                         <CardHeader><CardTitle>Bill Summary</CardTitle></CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Total Amount</p>
+                                <p className="text-xs text-muted-foreground">Total Amount</p>
                                 <p className="font-medium text-lg">{formatCurrency(bill.total_amount)}</p>
                             </div>
                             {totalCredited > 0 && (
@@ -580,11 +580,11 @@ export default function BillShow() {
                                 </div>
                             )}
                             <div>
-                                <p className="text-xs text-gray-500">Paid Amount</p>
+                                <p className="text-xs text-muted-foreground">Paid Amount</p>
                                 <p className="font-medium">{formatCurrency(bill.paid_amount || 0)}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Balance Due</p>
+                                <p className="text-xs text-muted-foreground">Balance Due</p>
                                 <p className="font-medium text-lg">{formatCurrency(bill.balance || bill.total_amount)}</p>
                             </div>
                         </CardContent>
@@ -594,7 +594,7 @@ export default function BillShow() {
                         <CardHeader><CardTitle>Status & Dates</CardTitle></CardHeader>
                         <CardContent className="space-y-2">
                             <div>
-                                <p className="text-xs text-gray-500">Status</p>
+                                <p className="text-xs text-muted-foreground">Status</p>
                                 <Badge className={statusClasses[bill.status]}>
                                     {bill.status.replace('_', ' ')}
                                 </Badge>
@@ -605,11 +605,11 @@ export default function BillShow() {
                                 )}
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Issued Date</p>
+                                <p className="text-xs text-muted-foreground">Issued Date</p>
                                 <p className="font-medium">{new Date(bill.issued_at).toLocaleDateString()}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-gray-500">Due Date</p>
+                                <p className="text-xs text-muted-foreground">Due Date</p>
                                 <p className="font-medium">{new Date(bill.due_date).toLocaleDateString()}</p>
                             </div>
                             {bill.is_overdue && bill.days_overdue && (
@@ -689,9 +689,9 @@ export default function BillShow() {
                                             <TableCell>
                                                 <div>
                                                     <p className="font-medium text-sm">{detail.meter?.meter_number || 'N/A'}</p>
-                                                    <p className="text-xs text-gray-500">{detail.meter?.meter_name}</p>
+                                                    <p className="text-xs text-muted-foreground">{detail.meter?.meter_name}</p>
                                                     {detail.description && (
-                                                        <p className="text-xs text-gray-400">{detail.description}</p>
+                                                        <p className="text-xs text-muted-foreground">{detail.description}</p>
                                                     )}
                                                 </div>
                                             </TableCell>
@@ -740,7 +740,7 @@ export default function BillShow() {
                                         <TableRow key={note.id} className={note.status === 'voided' ? 'opacity-50' : ''}>
                                             <TableCell className="font-mono text-sm">{note.reference}</TableCell>
                                             <TableCell>
-                                                <Badge className={creditNoteTypeClasses[note.type] ?? 'bg-gray-100'}>
+                                                <Badge className={creditNoteTypeClasses[note.type] ?? 'bg-muted text-muted-foreground'}>
                                                     {creditNoteTypeLabels[note.type] ?? note.type}
                                                 </Badge>
                                             </TableCell>
@@ -760,7 +760,7 @@ export default function BillShow() {
                                                 <Badge className={
                                                     note.status === 'applied'
                                                         ? 'bg-lime-400/20 text-lime-700 dark:text-lime-300'
-                                                        : 'bg-gray-400/15 text-gray-600'
+                                                        : 'bg-muted text-muted-foreground'
                                                 }>
                                                     {note.status}
                                                 </Badge>
