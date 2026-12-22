@@ -40,6 +40,7 @@ interface Account {
     name: string;
     account_number?: string;
     email?: string;
+    extra_emails?: string[] | null;
 }
 
 interface Props {
@@ -67,7 +68,7 @@ export default function AccountStatementPage() {
 
     const [start,      setStart]      = useState(start_date);
     const [end,        setEnd]        = useState(end_date);
-    const [emailAddr,  setEmailAddr]  = useState(account.email ?? '');
+    const [emailAddr,  setEmailAddr]  = useState([account.email, ...(account.extra_emails ?? [])].filter(Boolean).join(', '));
     const [showEmail,  setShowEmail]  = useState(false);
     const [sending,    setSending]    = useState(false);
 
@@ -128,9 +129,9 @@ export default function AccountStatementPage() {
                         <CardContent className="pt-4 pb-4">
                             <div className="flex flex-wrap gap-3 items-end">
                                 <div className="flex-1 min-w-[220px]">
-                                    <label className="text-xs font-medium text-muted-foreground block mb-1">Email address</label>
+                                    <label className="text-xs font-medium text-muted-foreground block mb-1">Email addresses, separated by commas</label>
                                     <input
-                                        type="email"
+                                        type="text"
                                         value={emailAddr}
                                         onChange={e => setEmailAddr(e.target.value)}
                                         placeholder="resident@example.com"

@@ -70,4 +70,24 @@ class BillEmailTest extends TestCase
         $this->assertNotNull($billing->id);
         Mail::assertNothingSent();
     }
+
+    public function test_extra_recipients_each_get_their_own_copy_of_the_bill(): void
+    {
+        Mail::fake();
+
+        $account = Account::factory()->create([
+            'email' => 'accounts@company.com',
+            'extra_emails' => ['resident@example.com', 'accounts@company.com'],
+        ]);
+        $meter = Meter::factory()->for($account)->create();
+        MeterReading::factory()->create(['meter_id' => $meter->id, 'consumption' => 10]);
+
+        $billing = app(BillingService::class)->generateForAccount($account, '2025-01');
+
+        Mail::assertSent(BillingStatement::class, 2);
+        foreach (['accounts@company.com', 'resident@example.com'] as $email) {
+            Mail::assertSent(BillingStatement::class, fn (BillingStatement $mail) => $mail->hasTo($email) && count($mail->to) === 1);
+            $this->assertDatabaseHas('email_logs', ['billing_id' => $billing->id, 'recipient_email' => $email]);
+        }
+    }
 }

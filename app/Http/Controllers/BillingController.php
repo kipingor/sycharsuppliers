@@ -190,7 +190,7 @@ class BillingController extends Controller
                 'updated_at' => $billing->updated_at,
 
                 // Relationships - explicitly map
-                'account' => $billing->account,
+                'account' => $billing->account?->makeVisible('extra_emails'),
                 'email_logs' => $billing->emailLogs->map(fn ($email) => [
                     'id' => $email->id,
                     'recipient_email' => $email->recipient_email,
@@ -462,24 +462,30 @@ class BillingController extends Controller
     {
         $this->authorize('view', $billing);
 
+        $request->merge(['email' => Account::splitEmails($request->string('email'))]);
         $request->validate([
-            'email' => 'nullable|email',
+            'email' => 'array|max:10',
+            'email.*' => 'email',
         ]);
 
         try {
-            $email = $request->input('email') ?? $billing->account->email;
+            $emails = $request->input('email') ?: $billing->account->billRecipients();
 
-            if (!$email) {
+            if (!$emails) {
                 return back()->with('error', 'No email address available for this account');
             }
 
-            $emailLog = $this->statementGenerator->sendBillStatement($billing, $email);
+            $failed = collect($emails)
+                ->map(fn (string $email) => $this->statementGenerator->sendBillStatement($billing, $email))
+                ->where('status', EmailLog::STATUS_FAILED);
 
-            if ($emailLog->status === EmailLog::STATUS_FAILED) {
-                return back()->with('error', 'Email failed to send: ' . $emailLog->error_message);
+            if ($failed->isNotEmpty()) {
+                return back()->with('error', 'Email failed to send: ' . $failed
+                    ->map(fn (EmailLog $log) => "{$log->recipient_email} ({$log->error_message})")
+                    ->implode(', '));
             }
 
-            return back()->with('success', 'Bill email sent to ' . $email . '. Delivery status will update when confirmed by the email provider.');
+            return back()->with('success', 'Bill email sent to ' . implode(', ', $emails) . '. Delivery status will update when confirmed by the email provider.');
         } catch (\Exception $e) {
             return back()->with('error', 'Failed to send statement: ' . $e->getMessage());
         }

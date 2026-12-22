@@ -41,6 +41,7 @@ interface Account {
     account_number: string;
     name: string;
     email?: string;
+    extra_emails?: string[] | null;
     phone?: string;
     address?: string;
     status: 'active' | 'suspended' | 'inactive';
@@ -176,7 +177,14 @@ export default function ShowAccount() {
                     <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
                         <div className="flex items-start gap-2">
                             <Mail size={14} className="text-muted-foreground mt-0.5 shrink-0" />
-                            <span>{account.email || <span className="text-muted-foreground italic">No email</span>}</span>
+                            <div className="min-w-0">
+                                <span>{account.email || <span className="text-muted-foreground italic">No email</span>}</span>
+                                {account.extra_emails?.map((email) => (
+                                    <p key={email} className="text-muted-foreground break-words">
+                                        {email} (bill copy)
+                                    </p>
+                                ))}
+                            </div>
                         </div>
                         <div className="flex items-start gap-2">
                             <Phone size={14} className="text-muted-foreground mt-0.5 shrink-0" />

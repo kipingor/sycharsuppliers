@@ -15,6 +15,7 @@ interface Account {
     account_number: string;
     name: string;
     email?: string;
+    extra_emails?: string[] | null;
     phone?: string;
     address?: string;
     status: 'active' | 'suspended' | 'inactive';
@@ -34,10 +35,14 @@ export default function EditAccount({ account }: EditAccountProps) {
     const { data, setData, put, processing, errors } = useForm({
         name: account.name,
         email: account.email ?? '',
+        extra_emails: (account.extra_emails ?? []).join(', '),
         phone: account.phone ?? '',
         address: account.address ?? '',
         status: account.status,
     });
+
+    // The server checks each address, so errors come back as extra_emails.0, extra_emails.1...
+    const extraEmailsError = Object.entries(errors).find(([key]) => key.startsWith('extra_emails'))?.[1];
 
     const statusChanging = data.status !== account.status;
 
@@ -130,6 +135,24 @@ export default function EditAccount({ account }: EditAccountProps) {
                                     />
                                     {errors.phone && <p className="text-sm text-destructive mt-1">{errors.phone}</p>}
                                 </div>
+                            </div>
+
+                            {/* Extra recipients */}
+                            <div>
+                                <Label htmlFor="extra_emails" className="flex items-center gap-1.5 mb-1.5">
+                                    <Mail size={14} /> Also send bills to
+                                </Label>
+                                <Input
+                                    id="extra_emails"
+                                    value={data.extra_emails}
+                                    onChange={e => setData('extra_emails', e.target.value)}
+                                    placeholder="resident@example.com, accounts@company.com"
+                                    aria-describedby="extra_emails_help"
+                                />
+                                <p id="extra_emails_help" className="text-xs text-muted-foreground mt-1">
+                                    These people get their own copy of each bill and monthly statement. Separate emails with commas.
+                                </p>
+                                {extraEmailsError && <p className="text-sm text-destructive mt-1">{extraEmailsError}</p>}
                             </div>
 
                             {/* Address */}

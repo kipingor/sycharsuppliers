@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $address
  * @property string|null $phone
  * @property string|null $email
+ * @property array<int, string>|null $extra_emails Other people who get a copy of each bill and monthly statement
  * @property \Carbon\Carbon|null $activated_at
  * @property \Carbon\Carbon|null $suspended_at
  * @property \Carbon\Carbon $created_at
@@ -45,6 +46,7 @@ class Account extends Model implements Auditable
         'account_number',
         'name',
         'email',
+        'extra_emails',
         'phone',
         'address',
         'status',
@@ -52,7 +54,11 @@ class Account extends Model implements Auditable
         'suspended_at',
     ];
 
+    // Customer API responses include the raw account; only staff pages may show these.
+    protected $hidden = ['extra_emails'];
+
     protected $casts = [
+        'extra_emails' => 'array',
         'activated_at' => 'datetime',
         'suspended_at' => 'datetime',
     ];
@@ -67,9 +73,30 @@ class Account extends Model implements Auditable
         'address',
         'phone',
         'email',
+        'extra_emails',
         'activated_at',
         'suspended_at',
     ];
+
+    /**
+     * Everyone who gets this account's bills and monthly statements.
+     *
+     * @return array<int, string>
+     */
+    public function billRecipients(): array
+    {
+        return self::splitEmails(implode(',', [$this->email, ...($this->extra_emails ?? [])]));
+    }
+
+    /**
+     * Turn "a@x.com, b@y.com" into a list without blanks or repeats.
+     *
+     * @return array<int, string>
+     */
+    public static function splitEmails(?string $emails): array
+    {
+        return array_values(array_unique(preg_split('/[\s,;]+/', strtolower((string) $emails), -1, PREG_SPLIT_NO_EMPTY)));
+    }
 
     /**
      * Generate audit tags

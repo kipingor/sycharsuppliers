@@ -16,6 +16,7 @@ interface Account {
     name: string;
     account_number?: string;
     email?: string;
+    extra_emails?: string[] | null;
 }
 
 interface BillingDetail {
@@ -427,9 +428,9 @@ export default function BillShow() {
     const handleEmailStatement = () => {
         const priorSends = bill.email_logs?.length ?? 0;
         const promptText = priorSends
-            ? `This bill has ${priorSends} prior email attempt${priorSends === 1 ? '' : 's'}. Send another copy to:`
-            : 'Enter email address to send statement:';
-        const email = prompt(promptText, bill.account?.email || '');
+            ? `This bill has ${priorSends} prior email attempt${priorSends === 1 ? '' : 's'}. Send another copy to (separate emails with commas):`
+            : 'Email addresses to send the bill to, separated by commas:';
+        const email = prompt(promptText, [bill.account?.email, ...(bill.account?.extra_emails ?? [])].filter(Boolean).join(', '));
         if (email) {
             router.post(route('billings.statement.send', bill.id), { email });
         }
