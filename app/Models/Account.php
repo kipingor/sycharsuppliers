@@ -145,6 +145,19 @@ class Account extends Model implements Auditable
     }
 
     /**
+     * Scope to get accounts that get a monthly statement
+     */
+    public function scopeReceivesStatements($query)
+    {
+        return $query->where(fn ($q) => $q->where('status', 'active')
+            // Suspended accounts still owe money, until two months into the suspension.
+            // No suspended_at (older records) means we can't tell, so they still get one.
+            ->orWhere(fn ($q) => $q->where('status', 'suspended')
+                ->where(fn ($q) => $q->whereNull('suspended_at')
+                    ->orWhere('suspended_at', '>=', now()->subMonthsNoOverflow(2)))));
+    }
+
+    /**
      * Scope to get accounts with outstanding balances
      */
     public function scopeWithOutstandingBalance($query)
