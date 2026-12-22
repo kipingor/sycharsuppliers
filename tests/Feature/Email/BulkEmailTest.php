@@ -103,7 +103,7 @@ class BulkEmailTest extends TestCase
         $log = EmailLog::outbound()->firstOrFail();
         $this->assertSame($account->email, $log->recipient_email);
         $this->assertSame($account->id, $log->account_id);
-        $this->assertStringContainsString($account->name, $log->body);
+        $this->assertStringContainsString(e($account->name), $log->body);
         $this->assertStringContainsString($account->account_number, $log->body);
         $this->assertStringContainsString('725.00 KES', $log->body);
         $this->assertSame(

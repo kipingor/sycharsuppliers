@@ -36,7 +36,7 @@ class AccountStatement extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.account_statement',
+            markdown: 'emails.account_statement_email',
             with: [
                 'account'         => $this->data['account'],
                 'period'          => $this->data['period'],
