@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Emails last month's statement to every active account with an email, and to
- * accounts suspended within the last two months.
+ * Emails last month's statement to everyone who gets the bills of an active account,
+ * or of an account suspended within the last two months.
  * Scheduled for the 5th, so payments made after the 28th's bills are shown.
  */
 class SendMonthlyStatements implements ShouldQueue
@@ -33,32 +33,33 @@ class SendMonthlyStatements implements ShouldQueue
 
         Account::query()
             ->receivesStatements()
-            ->whereNotNull('email')
-            ->where('email', '!=', '')
             ->each(function (Account $account) use ($generator, $start, $end, $month, &$sent, &$failed) {
-                if ($this->alreadySent($account, $month)) {
-                    return;
-                }
+                foreach ($account->billRecipients() as $email) {
+                    if ($this->alreadySent($account, $email, $month)) {
+                        continue;
+                    }
 
-                // One failing account must not stop the rest of the run.
-                try {
-                    $pdf  = $generator->generatePdf($account, $start, $end)->output();
-                    $data = $generator->buildData($account, $start, $end);
+                    // One failing recipient must not stop the rest of the run.
+                    try {
+                        $pdf  = $generator->generatePdf($account, $start, $end)->output();
+                        $data = $generator->buildData($account, $start, $end);
 
-                    Mail::to($account->email)->send(new AccountStatement($pdf, $account, $data));
+                        Mail::to($email)->send(new AccountStatement($pdf, $account, $data));
 
-                    $this->markAsSent($account, $month);
-                    $sent++;
-                } catch (\Throwable $e) {
-                    $failed++;
-                    Log::error('Monthly statement failed', [
-                        'account_id' => $account->id,
-                        'error' => $e->getMessage(),
-                    ]);
+                        $this->markAsSent($account, $email, $month);
+                        $sent++;
+                    } catch (\Throwable $e) {
+                        $failed++;
+                        Log::error('Monthly statement failed', [
+                            'account_id' => $account->id,
+                            'recipient' => $email,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
                 }
             });
 
-        // Re-running the job is safe: accounts already sent this month are skipped.
+        // Re-running the job is safe: recipients already sent this month are skipped.
         Log::info('Monthly statements run finished', [
             'month' => $month->format('Y-m'),
             'sent' => $sent,
@@ -67,18 +68,18 @@ class SendMonthlyStatements implements ShouldQueue
     }
 
     // shortcut: "already sent" lives in the cache, so clearing it can resend a month; move to a DB column if that bites.
-    protected function alreadySent(Account $account, Carbon $month): bool
+    protected function alreadySent(Account $account, string $email, Carbon $month): bool
     {
-        return cache()->has($this->cacheKey($account, $month));
+        return cache()->has($this->cacheKey($account, $email, $month));
     }
 
-    protected function markAsSent(Account $account, Carbon $month): void
+    protected function markAsSent(Account $account, string $email, Carbon $month): void
     {
-        cache()->put($this->cacheKey($account, $month), true, now()->addMonths(3));
+        cache()->put($this->cacheKey($account, $email, $month), true, now()->addMonths(3));
     }
 
-    protected function cacheKey(Account $account, Carbon $month): string
+    protected function cacheKey(Account $account, string $email, Carbon $month): string
     {
-        return sprintf('statement_sent:%s:%s', $account->id, $month->format('Y-m'));
+        return sprintf('statement_sent:%s:%s:%s', $account->id, $email, $month->format('Y-m'));
     }
 }
