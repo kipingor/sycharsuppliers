@@ -25,7 +25,7 @@ class StoreResidentRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'nullable|string|lowercase|email|max:255|unique:residents,email',
-            'phone' => 'required|string|unique:residents,phone',
+            'phone' => 'nullable|string|unique:residents,phone',
             'address' => 'nullable|string|max:255',
         ];
     }

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/table';
 import { Badge } from '@/components/ui/badge';
-import { PlusCircle, Users, Eye, Pencil, Trash } from 'lucide-react';
+import { PlusCircle, ShieldCheck, Users, Eye, Pencil, Trash } from 'lucide-react';
 import { debounce } from 'lodash';
 import Pagination from '@/components/pagination';
 import { formatCurrency } from '@/lib/utils';
@@ -34,6 +34,7 @@ interface AccountsPageProps {
     };
     can: {
         create: boolean;
+        checkContacts: boolean;
         generateFromResidents: boolean;
     };
 }
@@ -91,6 +92,13 @@ export default function AccountsIndex() {
                             }}
                             className="w-full sm:w-64"
                         />
+                        {can.checkContacts && (
+                            <Button variant="outline" asChild className="w-full sm:w-auto">
+                                <Link href={route('contact-check.index')}>
+                                    <ShieldCheck size={18} /> Check contacts
+                                </Link>
+                            </Button>
+                        )}
                         {can.generateFromResidents && (
                             <Button
                                 variant="outline"

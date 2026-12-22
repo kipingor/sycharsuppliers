@@ -85,14 +85,12 @@ export default function AddResidentModal({ show, onClose, onSubmit, initialData 
                     placeholder="Email"
                     value={formData.email}
                     onChange={handleChange}
-                    required
                 />
                 <Input
                     name="phone"
                     placeholder="Phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    required
                 />
                 <Input
                     name="address"

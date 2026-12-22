@@ -14,7 +14,7 @@ export default function EditResident({ resident }: { resident: any }) {
     const { data, setData, put, processing, errors } = useForm({
         name: resident.name,
         email: resident.email || "",
-        phone: resident.phone,
+        phone: resident.phone || "",
         address: resident.address || "",
     });
 
@@ -61,7 +61,6 @@ export default function EditResident({ resident }: { resident: any }) {
                             name="phone" 
                             value={data.phone} 
                             onChange={(e) => setData("phone", e.target.value)} 
-                            required 
                         />
                         {errors.phone && <p className="text-red-500 text-sm">{errors.phone}</p>}
                     </div>

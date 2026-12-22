@@ -3,6 +3,7 @@
 namespace Tests\Feature\Billing;
 
 use App\Events\Billing\BillGenerated;
+use App\Mail\BillingStatement;
 use App\Models\Account;
 use App\Models\Billing;
 use App\Models\BillingDetail;
@@ -19,6 +20,7 @@ use App\Services\Meter\MeterReadingService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class MeterHandoverTest extends TestCase
@@ -232,6 +234,24 @@ class MeterHandoverTest extends TestCase
         $this->pay('2026-12-12', 6300);
 
         $this->get(route('accounts.clearance', $this->old))->assertOk()->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_final_bill_goes_to_the_old_holders_extra_recipients_and_not_the_new_holders(): void
+    {
+        Event::swap(Event::getFacadeRoot()->dispatcher); // use the real listener here
+        Mail::fake();
+        $this->old->update(['extra_emails' => ['company@example.com']]);
+
+        $this->handOver()->assertSessionHasNoErrors();
+        Mail::assertSentCount(2);
+        Mail::assertSent(BillingStatement::class, fn ($mail) => $mail->hasTo('mary@example.com'));
+        Mail::assertSent(BillingStatement::class, fn ($mail) => $mail->hasTo('company@example.com'));
+
+        $this->reading('2026-12-27', 1215);
+        $bill = app(BillingService::class)->generateForAccount($this->meter->refresh()->account, '2026-12');
+        $this->assertEquals(2700, $bill->total_amount);
+        Mail::assertSentCount(3);
+        Mail::assertSent(BillingStatement::class, fn ($mail) => $mail->hasTo('john@example.com'));
     }
 
     public function test_app_users_only_see_their_own_side_of_a_handover(): void

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountRepairController;
 use App\Http\Controllers\AccountStatementController;
+use App\Http\Controllers\ContactCheckController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailLogController;
 use App\Http\Controllers\ReportsController;
@@ -21,6 +22,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Before the resource, so "repairs" is not read as an account id.
     Route::get('accounts/repairs', [AccountRepairController::class, 'index'])->name('accounts.repairs');
     Route::post('accounts/repairs/{audit}/dismiss', [AccountRepairController::class, 'dismiss'])->name('accounts.repairs.dismiss');
+    Route::prefix('accounts/contact-check')->name('contact-check.')->controller(ContactCheckController::class)->group(function () {
+        Route::get('/',                      'index')->name('index');
+        Route::post('/confirm',              'confirm')->name('confirm');
+        Route::put('/accounts/{account}',    'updateAccount')->name('account');
+        Route::put('/residents/{resident}',  'updateResident')->name('resident');
+    });
     Route::resource('accounts', AccountController::class);
     Route::post('accounts/generate-from-residents', [AccountController::class, 'generateFromResidents'])
         ->name('accounts.generate-from-residents');
