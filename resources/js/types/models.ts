@@ -77,7 +77,7 @@ export interface Payment {
     billing_id?: number;
     amount: number;
     payment_date: string;
-    method: 'Cash' | 'Bank Transfer' | 'M-Pesa' | 'Card' | 'Cheque';
+    method: 'Cash' | 'Bank Transfer' | 'M-Pesa' | 'Airtel Money' | 'Card' | 'Cheque';
     reference?: string;
     transaction_id?: string;
     status: 'pending' | 'completed' | 'failed' | 'reversed';

@@ -28,6 +28,18 @@ Please make a payment of **KES {{ number_format($closing_balance, 2) }}** at you
 If you have already made a payment that is not yet reflected, kindly disregard this notice.
 @endif
 
+@if($open_bills)
+**Bills still open today**
+
+<x-mail::table>
+| Bill | Due | Balance | |
+|:---|:---|---:|:---|
+@foreach($open_bills as $bill)
+| {{ $bill['period'] }} | {{ $bill['due_date'] }} | KES {{ number_format($bill['balance'], 2) }} | @if($bill['pay_url'])[Pay]({{ $bill['pay_url'] }})@endif |
+@endforeach
+</x-mail::table>
+@endif
+
 If you have any questions about this statement, please contact us at
 @if(!empty($company['phone'])){{ $company['phone'] }}@endif
 @if(!empty($company['email'])) or {{ $company['email'] }}@endif.

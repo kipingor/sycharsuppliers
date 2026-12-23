@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "bacon/bacon-qr-code": "^3.0",
         "barryvdh/laravel-dompdf": "^3.1",
         "capsulescodes/inertia-mailable": "^3.0",
         "inertiajs/inertia-laravel": "^2.0",

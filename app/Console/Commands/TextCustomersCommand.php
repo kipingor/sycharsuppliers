@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Billing;
 use App\Services\Billing\AccountStatementGenerator;
 use App\Services\Billing\StatementGenerator;
+use App\Services\Payment\PaystackService;
 use App\Services\TextMessenger;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -132,13 +133,15 @@ class TextCustomersCommand extends Command
             $month = $bill->getFormattedPeriod();
             $amount = 'KES '.number_format($bill->balance, 2);
             $due = $bill->due_date->format('d M Y');
+            $payUrl = app(PaystackService::class)->payUrl($bill);
 
             yield [
                 'id' => $bill->id,
                 'account' => $bill->account,
                 'sms' => "{$this->company()}: Water bill for {$bill->account->account_number}, {$month}: {$amount}, due {$due}. "
-                    ."PayBill {$payBill} Account {$payAccount}.",
-                'params' => [$bill->account->name, $month, $amount, $due, $payBill, $payAccount],
+                    ."PayBill {$payBill} Account {$payAccount}.".($payUrl ? " Pay online: {$payUrl}" : ''),
+                // Always seven, because the approved template has a fixed number of values.
+                'params' => [$bill->account->name, $month, $amount, $due, $payBill, $payAccount, PaystackService::link($bill)],
                 'pdf' => fn () => $generator->generateBillStatement($bill)->output(),
                 'filename' => "bill_{$period}_{$bill->id}.pdf",
             ];

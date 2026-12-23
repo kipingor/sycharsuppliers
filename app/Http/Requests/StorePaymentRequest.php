@@ -48,7 +48,7 @@ class StorePaymentRequest extends FormRequest
             'method' => [
                 'required',
                 'string',
-                Rule::in(['Cash', 'Bank Transfer', 'M-Pesa', 'Card', 'Cheque']),
+                Rule::in(['Cash', 'Bank Transfer', 'M-Pesa', 'Airtel Money', 'Card', 'Cheque']),
             ],
             'reference' => [
                 'nullable',

@@ -6,12 +6,19 @@ use App\Http\Controllers\AccountStatementController;
 use App\Http\Controllers\ContactCheckController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailLogController;
+use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ResidentController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn() => Inertia::render('welcome'))->name('home');
+
+// ── Pay links on bills (public) ─────────────────────────────────────────────
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('pay/return', [PayLinkController::class, 'return'])->name('pay.return');
+    Route::get('pay/{billing}/{code}', [PayLinkController::class, 'pay'])->name('pay.bill');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     require __DIR__ . '/billing.php';

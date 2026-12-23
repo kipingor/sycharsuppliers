@@ -48,6 +48,11 @@ return [
         'callback_url' => env('MPESA_CALLBACK_URL', rtrim(env('APP_URL', 'https://sycharsuppliers.com'), '/').'/api/webhooks/mpesa'),
     ],
 
+    // Pay links on bills: M-Pesa, Airtel Money, cards and bank transfer.
+    'paystack' => [
+        'secret_key' => env('PAYSTACK_SECRET_KEY'),
+    ],
+
     // SMS. Also needs "Enable SMS notifications" in System Settings.
     'africastalking' => [
         'username' => env('AFRICASTALKING_USERNAME', 'sandbox'),

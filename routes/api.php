@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\CustomerMobileController;
 use App\Http\Controllers\Api\MpesaCallbackController;
+use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\ResendWebhookController;
 use App\Models\Meter;
 use App\Models\Billing;
@@ -28,6 +29,9 @@ Route::post('/webhooks/resend', [ResendWebhookController::class, 'handle'])
     ->name('webhooks.resend');
 Route::post('/webhooks/mpesa', [MpesaCallbackController::class, 'handle'])
     ->name('webhooks.mpesa');
+Route::post('/webhooks/paystack', [PayLinkController::class, 'webhook'])
+    ->middleware('throttle:60,1')
+    ->name('webhooks.paystack');
 
 /*
 |--------------------------------------------------------------------------

@@ -459,6 +459,7 @@ class PaymentController extends Controller
             ['value' => 'Cash', 'label' => 'Cash'],
             ['value' => 'Bank Transfer', 'label' => 'Bank Transfer'],
             ['value' => 'M-Pesa', 'label' => 'M-Pesa'],
+            ['value' => 'Airtel Money', 'label' => 'Airtel Money'],
             ['value' => 'Card', 'label' => 'Card'],
             ['value' => 'Cheque', 'label' => 'Cheque'],
         ];

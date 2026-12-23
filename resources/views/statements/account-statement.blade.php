@@ -268,6 +268,32 @@
         </tbody>
     </table>
 
+    @if($open_bills)
+    <div class="section-heading">Bills still open on {{ $generated_at->format('d M Y') }}</div>
+    <table class="ledger">
+        <thead>
+            <tr>
+                <th>Bill</th>
+                <th>Month</th>
+                <th>Due</th>
+                <th class="r">Balance</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($open_bills as $bill)
+                <tr>
+                    <td class="mono">{{ $bill['reference'] }}</td>
+                    <td>{{ $bill['period'] }}</td>
+                    <td>{{ $bill['due_date'] }}</td>
+                    <td class="r">{{ number_format($bill['balance'], 2) }}</td>
+                    <td>@if($bill['pay_url'])<a href="{{ $bill['pay_url'] }}" style="color:#1a56db;">Pay online</a>@endif</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @endif
+
     {{-- FOOTER --}}
     <div class="footer">
         <table style="width:100%;">
