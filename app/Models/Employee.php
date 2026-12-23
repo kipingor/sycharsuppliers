@@ -23,7 +23,8 @@ class Employee extends Model
     ];
 
     protected $casts = [
-        'hire_date' => 'date',
+        // Plain date: a UTC timestamp would show as the day before Nairobi's.
+        'hire_date' => 'date:Y-m-d',
     ];
 
     /**

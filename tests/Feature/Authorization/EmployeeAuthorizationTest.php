@@ -90,5 +90,16 @@ class EmployeeAuthorizationTest extends TestCase
 
         $response->assertRedirect();
     }
-}
 
+    public function test_hire_date_reaches_the_pages_as_the_day_that_was_saved()
+    {
+        $user = User::factory()->create();
+        $user->assignRole('admin');
+        $employee = Employee::factory()->create(['hire_date' => '2026-01-05']);
+
+        $this->actingAs($user)->get(route('employees.show', $employee))
+            ->assertInertia(fn ($page) => $page
+                ->component('employees/show')
+                ->where('employee.hire_date', '2026-01-05'));
+    }
+}
