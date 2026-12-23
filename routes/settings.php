@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SharedMailboxController;
 use App\Http\Controllers\Settings\SystemSettingsController;
 use App\Http\Controllers\Settings\UserController;
+use App\Http\Controllers\Settings\ZohoMailController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -14,6 +15,10 @@ Route::middleware('auth')->group(function () {
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('settings/zoho/connect', [ZohoMailController::class, 'connect'])->name('zoho.connect');
+    Route::get('settings/zoho/callback', [ZohoMailController::class, 'callback'])->name('zoho.callback');
+    Route::delete('settings/zoho', [ZohoMailController::class, 'disconnect'])->name('zoho.disconnect');
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');

@@ -9,6 +9,7 @@ use App\Models\SystemAnnouncement;
 use App\Models\User;
 use App\Notifications\InternalAlertNotification;
 use App\Services\EmailInboxService;
+use App\Services\ZohoMail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class CommunicationController extends Controller
 {
-    public function __construct(private EmailInboxService $emailInbox) {}
+    public function __construct(private EmailInboxService $emailInbox, private ZohoMail $zoho) {}
 
     public function summary(Request $request): JsonResponse
     {
@@ -32,6 +33,7 @@ class CommunicationController extends Controller
 
         return response()->json([
             'unread_emails' => $this->emailInbox->unreadCount($user),
+            'zoho' => $this->zoho->unread($user),
             'notifications' => [
                 'count' => $user->unreadNotifications()->count(),
                 'items' => $unread->map(fn ($notification) => [

@@ -39,6 +39,13 @@ return [
         'api_key' => env('MAILERSEND_API_KEY'),
     ],
 
+    // Unread mail for staff. ZOHO_DOMAIN is the part after "mail." when signed in, e.g. zoho.com or zoho.eu.
+    'zoho' => [
+        'client_id' => env('ZOHO_CLIENT_ID'),
+        'client_secret' => env('ZOHO_CLIENT_SECRET'),
+        'domain' => env('ZOHO_DOMAIN', 'zoho.com'),
+    ],
+
     'mpesa' => [
         'consumer_key' => env('MPESA_CONSUMER_KEY'),
         'consumer_secret' => env('MPESA_CONSUMER_SECRET'),

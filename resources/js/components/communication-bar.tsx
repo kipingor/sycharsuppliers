@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 
 type Summary = {
     unread_emails: number;
+    zoho: { url: string; failed: boolean; count: number; messages: { id: string; from: string; subject: string }[] } | null;
     notifications: {
         count: number;
         items: { id: string; title: string; body: string; created_at: string }[];
@@ -39,6 +40,7 @@ type ChatUser = { id: number; name: string };
 
 const EMPTY_SUMMARY: Summary = {
     unread_emails: 0,
+    zoho: null,
     notifications: { count: 0, items: [] },
     priorities: [],
     announcements: [],
@@ -217,19 +219,42 @@ export default function CommunicationBar() {
             )}
 
             <div className="bg-background/95 fixed right-3 bottom-3 z-[60] flex items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur sm:right-4 sm:bottom-4">
-                <Link
-                    href={route('emails.index')}
-                    className="hover:bg-accent relative flex size-9 items-center justify-center rounded-full"
-                    title="Email inbox"
-                    aria-label={`Email inbox${currentSummary.unread_emails > 0 ? `, ${currentSummary.unread_emails} unread` : ''}`}
-                >
-                    <Mail className="size-4" />
-                    {currentSummary.unread_emails > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-blue-600 px-1 text-[10px] leading-4 text-white">
-                            {currentSummary.unread_emails > 99 ? '99+' : currentSummary.unread_emails}
-                        </span>
-                    )}
-                </Link>
+                {currentSummary.zoho ? (
+                    <Button
+                        className="relative size-9 rounded-full p-0"
+                        size="icon"
+                        variant="ghost"
+                        title="Zoho Mail"
+                        aria-label={`Zoho Mail${currentSummary.zoho.failed ? ', could not be read' : currentSummary.zoho.count > 0 ? `, ${currentSummary.zoho.count} unread` : ''}`}
+                        onClick={() => {
+                            setOpen(true);
+                            setActivePanel('overview');
+                        }}
+                    >
+                        <Mail className="size-4" />
+                        {(currentSummary.zoho.failed || currentSummary.zoho.count > 0) && (
+                            <span
+                                className={`absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-[10px] leading-4 text-white ${currentSummary.zoho.failed ? 'bg-amber-600' : 'bg-blue-600'}`}
+                            >
+                                {currentSummary.zoho.failed ? '!' : currentSummary.zoho.count > 99 ? '99+' : currentSummary.zoho.count}
+                            </span>
+                        )}
+                    </Button>
+                ) : (
+                    <Link
+                        href={route('emails.index')}
+                        className="hover:bg-accent relative flex size-9 items-center justify-center rounded-full"
+                        title="Email inbox"
+                        aria-label={`Email inbox${currentSummary.unread_emails > 0 ? `, ${currentSummary.unread_emails} unread` : ''}`}
+                    >
+                        <Mail className="size-4" />
+                        {currentSummary.unread_emails > 0 && (
+                            <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-blue-600 px-1 text-[10px] leading-4 text-white">
+                                {currentSummary.unread_emails > 99 ? '99+' : currentSummary.unread_emails}
+                            </span>
+                        )}
+                    </Link>
+                )}
                 <Button
                     className="relative size-9 rounded-full p-0"
                     size="icon"
@@ -479,6 +504,39 @@ export default function CommunicationBar() {
 
                     {activePanel === 'overview' && (
                         <div className="grid gap-6 md:grid-cols-2">
+                            {currentSummary.zoho && (
+                                <section className="space-y-3 md:col-span-2">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <h3 className="font-semibold">
+                                            Unread email
+                                            {!currentSummary.zoho.failed &&
+                                                ` (${currentSummary.zoho.count > 99 ? '99+' : currentSummary.zoho.count})`}
+                                        </h3>
+                                        <Button size="sm" variant="outline" asChild>
+                                            <a href={currentSummary.zoho.url} target="_blank" rel="noreferrer">
+                                                Open Zoho Mail
+                                            </a>
+                                        </Button>
+                                    </div>
+                                    {currentSummary.zoho.failed ? (
+                                        <p className="text-muted-foreground text-sm">
+                                            Zoho Mail could not be read. If this continues, disconnect and connect it again in{' '}
+                                            <Link className="underline" href={route('profile.edit')}>
+                                                your profile
+                                            </Link>
+                                            .
+                                        </p>
+                                    ) : (
+                                        currentSummary.zoho.count === 0 && <p className="text-muted-foreground text-sm">No unread email.</p>
+                                    )}
+                                    {currentSummary.zoho.messages.map((message) => (
+                                        <article key={message.id} className="rounded-lg border p-3">
+                                            <p className="truncate font-medium">{message.subject}</p>
+                                            <p className="text-muted-foreground truncate text-sm">{message.from}</p>
+                                        </article>
+                                    ))}
+                                </section>
+                            )}
                             <section className="space-y-3">
                                 <h3 className="font-semibold">Unread notifications ({currentSummary.notifications.count})</h3>
                                 {currentSummary.notifications.items.length === 0 && (

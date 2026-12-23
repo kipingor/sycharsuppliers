@@ -41,7 +41,15 @@ class User extends Authenticatable implements Auditable
     protected $hidden = [
         'password',
         'remember_token',
+        'zoho_mail',
     ];
+
+    /**
+     * Kept out of the audit log because it holds a mailbox token.
+     *
+     * @var list<string>
+     */
+    protected $auditExclude = ['zoho_mail'];
 
     /**
      * Get the attributes that should be cast.
@@ -53,6 +61,7 @@ class User extends Authenticatable implements Auditable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'zoho_mail' => 'encrypted:array',
         ];
     }
 
