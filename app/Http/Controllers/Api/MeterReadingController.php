@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use App\Models\MeterReading;
 use App\Models\Meter;
 use App\Services\Meter\MeterReadingService;
+use Illuminate\Validation\ValidationException;
 
 class MeterReadingController extends Controller
 {
@@ -140,6 +141,39 @@ class MeterReadingController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Attach a dial photo to a reading the same person uploaded earlier
+     */
+    public function storePhoto(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('create', MeterReading::class), 403);
+
+        $validated = $request->validate([
+            'meter_id' => 'required|integer',
+            'reading_date' => 'required|date',
+            'photo' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        $reading = MeterReading::where('meter_id', $validated['meter_id'])
+            ->whereDate('reading_date', $validated['reading_date'])
+            ->where('reader_id', $request->user()->id)
+            ->first();
+
+        // The app drops a photo on a 422 and retries on anything else.
+        if (!$reading) {
+            throw ValidationException::withMessages(['photo' => 'There is no reading of yours for this photo.']);
+        }
+
+        // Evidence is never replaced, so a resend after a lost reply changes nothing.
+        if (!$reading->photo_path) {
+            $path = $request->file('photo')->store('meter-photos', 'local');
+            abort_unless($path, 500, 'The photo could not be stored.');
+            $reading->update(['photo_path' => $path]);
+        }
+
+        return response()->json(['message' => 'Photo saved']);
     }
 
     /**

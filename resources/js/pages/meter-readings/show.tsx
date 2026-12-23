@@ -31,6 +31,7 @@ interface MeterReading {
     consumption?: number;
     reading_type: string;
     notes?: string;
+    photo_path?: string | null;
     created_at: string;
     updated_at: string;
     created_by_name?: string;
@@ -266,6 +267,24 @@ export default function MeterReadingShow() {
                                     )}
                                 </div>
                             </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Dial photo from the mobile app */}
+                {reading.photo_path && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Dial Photo</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <a href={route('meter-readings.photo', reading.id)} target="_blank" rel="noreferrer">
+                                <img
+                                    src={route('meter-readings.photo', reading.id)}
+                                    alt={`Meter dial for reading #${reading.id}`}
+                                    className="max-h-96 rounded-md border"
+                                />
+                            </a>
                         </CardContent>
                     </Card>
                 )}

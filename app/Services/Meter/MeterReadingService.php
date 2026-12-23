@@ -9,6 +9,7 @@ use App\Services\Audit\AuditService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -220,6 +221,10 @@ class MeterReadingService
                         'deleted_reading_data' => $readingData,
                     ]
                 );
+
+                if ($reading->photo_path) {
+                    DB::afterCommit(fn () => Storage::disk('local')->delete($reading->photo_path));
+                }
             }
 
             return $deleted;

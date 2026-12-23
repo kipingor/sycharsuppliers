@@ -17,6 +17,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Carbon\Carbon;
 
 /**
@@ -210,6 +212,17 @@ class MeterReadingController extends Controller
         ];
 
         return Inertia::render('meter-readings/show', $data);
+    }
+
+    /**
+     * The dial photo, kept off the public disk so only staff can open it
+     */
+    public function photo(MeterReading $meterReading): StreamedResponse
+    {
+        $this->authorize('view', $meterReading);
+        abort_unless($meterReading->photo_path && Storage::disk('local')->exists($meterReading->photo_path), 404);
+
+        return Storage::disk('local')->response($meterReading->photo_path);
     }
 
     /**

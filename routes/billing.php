@@ -120,6 +120,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/meter/{meter}', [MeterReadingController::class, 'forMeter'])->name('for-meter');
 
         Route::get('/{meterReading}', [MeterReadingController::class, 'show'])->name('show');
+        Route::get('/{meterReading}/photo', [MeterReadingController::class, 'photo'])->name('photo');
         Route::put('/{meterReading}', [MeterReadingController::class, 'update'])->name('update');
         Route::delete('/{meterReading}', [MeterReadingController::class, 'destroy'])->name('destroy');
         Route::get('/{meterReading}/edit', [MeterReadingController::class, 'edit'])->name('edit');

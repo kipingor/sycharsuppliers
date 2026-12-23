@@ -99,6 +99,7 @@ Route::middleware(['auth:sanctum', 'mobile.staff'])->prefix('v1')->group(functio
         Route::get('/',                              [MeterReadingController::class, 'index'])->name('index');
         Route::post('/',                             [MeterReadingController::class, 'store'])->name('store');
         Route::post('/bulk',                         [MeterReadingController::class, 'bulkStore'])->name('bulk.store');
+        Route::post('/photo',                        [MeterReadingController::class, 'storePhoto'])->name('photo.store');
         Route::get('/{meterReading}',                [MeterReadingController::class, 'show'])->name('show');
         Route::put('/{meterReading}',               [MeterReadingController::class, 'update'])->name('update');
         Route::delete('/{meterReading}',            [MeterReadingController::class, 'destroy'])->name('destroy');
