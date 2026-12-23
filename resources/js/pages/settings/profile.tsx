@@ -24,7 +24,7 @@ interface ProfileForm {
     email: string;
 }
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+export default function Profile({ mustVerifyEmail, status, zoho }: { mustVerifyEmail: boolean; status?: string; zoho: { email: string | null } | null }) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm<Required<ProfileForm>>({
@@ -119,6 +119,28 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         </div>
                     </form>
                 </div>
+
+                {zoho && (
+                    <div className="space-y-6">
+                        <HeadingSmall
+                            title="Zoho Mail"
+                            description={
+                                zoho.email ? `Showing unread mail from ${zoho.email}` : 'Connect your work mailbox to see unread mail in this app'
+                            }
+                        />
+                        {zoho.email ? (
+                            <Button variant="outline" asChild>
+                                <Link href={route('zoho.disconnect')} method="delete" as="button" preserveScroll>
+                                    Disconnect
+                                </Link>
+                            </Button>
+                        ) : (
+                            <Button asChild>
+                                <a href={route('zoho.connect')}>Connect Zoho Mail</a>
+                            </Button>
+                        )}
+                    </div>
+                )}
 
                 <DeleteUser />
             </SettingsLayout>
