@@ -43,6 +43,14 @@ If you have already made a payment that is not reflected yet, kindly ignore this
 @endif
 @endif
 
+@if ($pay_url)
+<x-mail::button :url="$pay_url">
+Pay this bill
+</x-mail::button>
+
+M-Pesa, Airtel Money, card or bank transfer. Your payment is recorded automatically.
+@endif
+
 Your full statement is attached to this email as a PDF.
 
 Thank you for being a valued {{ config('app.name') }} customer!

@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Billing;
+use App\Services\Payment\PaystackService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -61,6 +62,7 @@ class BillingStatement extends Mailable
                 'is_overdue'    => $this->billing->isOverdue(),
                 'due_date'      => $this->billing->due_date->format('d M Y'),
                 'billing_period'=> $this->billing->getFormattedPeriod(),
+                'pay_url'       => app(PaystackService::class)->payUrl($this->billing),
             ],
         );
     }

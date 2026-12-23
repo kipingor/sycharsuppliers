@@ -22,7 +22,7 @@ use Carbon\Carbon;
  * @property int|null $billing_id (deprecated - use allocations)
  * @property float $amount
  * @property \Carbon\Carbon $payment_date
- * @property string $method (Cash|Bank Transfer|M-Pesa|Card|Cheque)
+ * @property string $method (Cash|Bank Transfer|M-Pesa|Airtel Money|Card|Cheque)
  * @property string|null $reference (transaction reference)
  * @property string|null $transaction_id
  * @property string $status (pending|completed|failed|reversed)

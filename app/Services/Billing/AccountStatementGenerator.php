@@ -6,12 +6,17 @@ use App\Models\Account;
 use App\Models\Billing;
 use App\Models\CreditNote;
 use App\Models\Payment;
+use App\Services\Payment\PaystackService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
 
 class AccountStatementGenerator
 {
+    public function __construct(private PaystackService $paystack)
+    {
+    }
+
     public function buildData(Account $account, string $startDate, string $endDate): array
     {
         $periodStart = Carbon::parse($startDate)->startOfDay();
@@ -140,6 +145,24 @@ class AccountStatementGenerator
         // Negative closing balance means account is in credit after this period.
         $closingBalance = round($openingBalance + $totalBilled - $totalPaid - $totalCredited, 2);
 
+        // ── 7. Bills still open today, from any period ────────────────────
+        // Empty while the account is in credit: that money is not matched to newer bills yet.
+        $openBills = $account->ledgerBalance() > 0
+            ? $account->billings()
+                ->whereIn('status', ['pending', 'partially_paid', 'overdue'])
+                ->with(['allocations.payment', 'directPayments', 'creditNotes'])
+                ->orderBy('due_date')
+                ->get()
+                ->filter(fn (Billing $bill) => $bill->balance > 0)
+                ->map(fn (Billing $bill) => [
+                    'reference' => "Bill #{$bill->id}",
+                    'period'    => $bill->getFormattedPeriod(),
+                    'due_date'  => $bill->due_date->format('d M Y'),
+                    'balance'   => $bill->balance,
+                    'pay_url'   => $this->paystack->payUrl($bill),
+                ])->values()->all()
+            : [];
+
         return [
             'account' => [
                 'name'    => $account->name,
@@ -165,6 +188,7 @@ class AccountStatementGenerator
             'total_credited'  => $totalCredited,
             'closing_balance' => $closingBalance,
             'transactions'    => $transactions->toArray(),
+            'open_bills'      => $openBills,
             'generated_at'    => Carbon::now(),
         ];
     }

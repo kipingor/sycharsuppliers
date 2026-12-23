@@ -5,6 +5,11 @@ namespace App\Services\Billing;
 use App\Models\Billing;
 use App\Models\EmailLog;
 use App\Services\EmailService;
+use App\Services\Payment\PaystackService;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -12,7 +17,7 @@ use App\Models\Account;
 
 class StatementGenerator
 {
-    public function __construct(private EmailService $emailService) {}
+    public function __construct(private EmailService $emailService, private PaystackService $paystack) {}
 
     /**
      * Generate a PDF bill statement and return the DomPDF instance.
@@ -186,6 +191,13 @@ class StatementGenerator
             'amount'    => number_format($a->allocated_amount, 2),
         ])->toArray();
 
+        // ── Pay link and its QR code ──────────────────────────────────────────
+        $payUrl = $this->paystack->payUrl($billing);
+        $payQr = $payUrl
+            ? 'data:image/svg+xml;base64,'.base64_encode(
+                (new Writer(new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd())))->writeString($payUrl))
+            : null;
+
         // ── Build the data array passed to the Blade view ─────────────────────
         // THIS is what was broken: loadView() requires an array as its 2nd argument.
         $data = [
@@ -196,6 +208,8 @@ class StatementGenerator
             'amounts'      => $amounts,
             'payments'     => $payments,
             'credit_notes' => $creditNotes,
+            'pay_url'      => $payUrl,
+            'pay_qr'       => $payQr,
             'generated_at' => Carbon::now(),
         ];
 

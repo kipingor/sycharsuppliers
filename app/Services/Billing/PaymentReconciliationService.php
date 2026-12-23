@@ -33,12 +33,15 @@ class PaymentReconciliationService
      * Reconcile a payment to outstanding bills
      *
      * ✅ FIXED: Creates ReconciliationResult before dispatching event
+     *
+     * @param int|null $firstBillId Bill to settle before the oldest ones, e.g. the bill a pay link came with
      */
     public function reconcilePayment(
         Payment $payment,
-        ?array $manualAllocations = null
+        ?array $manualAllocations = null,
+        ?int $firstBillId = null
     ): ReconciliationResult {
-        return DB::transaction(function () use ($payment, $manualAllocations) {
+        return DB::transaction(function () use ($payment, $manualAllocations, $firstBillId) {
             // Re-read under a row lock so concurrent callers (callback retry, queued job,
             // double click) cannot allocate the same payment twice.
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -63,7 +66,7 @@ class PaymentReconciliationService
                     $remainingAmount
                 );
             } else {
-                $allocations = $this->allocateToOldestBills($payment);
+                $allocations = $this->allocateToOldestBills($payment, $firstBillId);
             }
 
             $totalAllocated = $allocations->sum('allocated_amount');
@@ -157,9 +160,9 @@ class PaymentReconciliationService
     }
 
     /**
-     * Allocate payment to oldest bills first (FIFO)
+     * Allocate payment to $firstBillId, if given, then oldest bills first (FIFO)
      */
-    protected function allocateToOldestBills(Payment $payment): Collection
+    protected function allocateToOldestBills(Payment $payment, ?int $firstBillId = null): Collection
     {
         $allocations = collect();
         $remainingAmount = $payment->amount;
@@ -171,7 +174,8 @@ class PaymentReconciliationService
             ->orderBy('due_date')
             ->orderBy('id')
             ->lockForUpdate()
-            ->get();
+            ->get()
+            ->sortBy(fn (Billing $bill) => $bill->id !== $firstBillId); // stable: the rest stay oldest first
 
         foreach ($bills as $bill) {
             if ($remainingAmount <= config('reconciliation.minimum_allocation', 0.01)) {

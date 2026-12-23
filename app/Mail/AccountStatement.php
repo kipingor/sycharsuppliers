@@ -45,6 +45,7 @@ class AccountStatement extends Mailable
                 'total_paid'      => $this->data['total_paid'],
                 'total_credited'  => $this->data['total_credited'],
                 'closing_balance' => $this->data['closing_balance'],
+                'open_bills'      => $this->data['open_bills'],
                 'company'         => $this->data['company'],
             ],
         );

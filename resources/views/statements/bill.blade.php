@@ -628,6 +628,19 @@
             </table>
         </div>
 
+        @if($pay_url)
+        <table style="width:100%; margin-top:12pt; border:1px solid #dde4f5; page-break-inside:avoid;">
+            <tr>
+                <td style="width:90pt; padding:6pt;"><img src="{{ $pay_qr }}" style="width:80pt; height:80pt;" alt="QR code to pay this bill"></td>
+                <td style="vertical-align:middle; padding:6pt;">
+                    <strong>Pay this bill with M-Pesa, Airtel Money, card or bank</strong><br>
+                    Scan the code with your phone camera, or open<br>
+                    <a href="{{ $pay_url }}" style="color:#1a56db;">{{ $pay_url }}</a>
+                </td>
+            </tr>
+        </table>
+        @endif
+
         {{-- ══════════════════════════════════════════════════════ --}}
         {{-- PAYMENT HISTORY                                        --}}
         {{-- ══════════════════════════════════════════════════════ --}}
