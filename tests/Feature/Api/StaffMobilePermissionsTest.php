@@ -6,6 +6,8 @@ use App\Models\Meter;
 use App\Models\MeterReading;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -116,6 +118,41 @@ class StaffMobilePermissionsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('failed_count', 1)
             ->assertJsonPath('failed.0.index', 0);
+    }
+
+    public function test_a_dial_photo_attaches_once_to_the_readers_own_reading(): void
+    {
+        Storage::fake('local');
+        $officer = $this->signInAs('field_officer');
+        $meter = Meter::factory()->create();
+        $photo = fn () => [
+            'meter_id' => $meter->id,
+            'reading_date' => now()->toDateString(),
+            'photo' => UploadedFile::fake()->image('dial.jpg'),
+        ];
+
+        // No reading yet, so the app must drop the photo.
+        $this->postJson('/api/v1/meter-readings/photo', $photo())->assertUnprocessable();
+
+        $this->postJson('/api/v1/meter-readings/bulk', $this->reading($meter, 120.5))->assertOk();
+        $before = MeterReading::first();
+        $this->postJson('/api/v1/meter-readings/photo', $photo())->assertOk();
+        $this->postJson('/api/v1/meter-readings/photo', $photo())->assertOk();
+
+        $reading = MeterReading::first();
+        Storage::disk('local')->assertExists($reading->photo_path);
+        $this->assertCount(1, Storage::disk('local')->allFiles('meter-photos'));
+        $this->assertEquals([$before->reading, $before->consumption], [$reading->reading, $reading->consumption]);
+
+        $this->actingAs($officer)->get(route('meter-readings.photo', $reading))->assertOk();
+        $this->signInAs('field_officer');
+        $this->postJson('/api/v1/meter-readings/photo', $photo())->assertUnprocessable();
+        $accountant = $this->signInAs('accountant');
+        $this->postJson('/api/v1/meter-readings/photo', $photo())->assertForbidden();
+        $this->actingAs($accountant)->get(route('meter-readings.photo', $reading))->assertForbidden();
+
+        app(\App\Services\Meter\MeterReadingService::class)->deleteReading($reading);
+        $this->assertSame([], Storage::disk('local')->allFiles('meter-photos'));
     }
 
     public function test_field_officer_cannot_estimate_or_post_date_a_reading(): void
