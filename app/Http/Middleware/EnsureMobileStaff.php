@@ -9,12 +9,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureMobileStaff
 {
+    public const ROLES = ['admin', 'accountant', 'field_officer', 'field_agent', 'manager', 'sales'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
         abort_unless(
             $user instanceof User &&
-                $user->hasAnyRole(['admin', 'accountant', 'field_officer', 'field_agent', 'manager', 'sales']),
+                $user->hasAnyRole(self::ROLES),
             403
         );
 
