@@ -12,6 +12,8 @@ class ResidentController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Resident::class);
+
         $query = Resident::with(['meters.account', 'meters.readings' => fn ($readings) => $readings->latest('reading_date')->limit(1)]);
 
         if ($request->filled('search')) {
@@ -36,6 +38,8 @@ class ResidentController extends Controller
 
     public function show($id): JsonResponse
     {
+        $this->authorize('viewAny', Resident::class);
+
         $resident = Resident::with(['meters.account', 'meters.readings' => fn ($readings) => $readings->latest('reading_date')->limit(1)])
             ->findOrFail($id);
 

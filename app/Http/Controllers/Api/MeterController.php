@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Meter;
+use App\Models\MeterReading;
 use App\Mail\BillingStatement;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\RedirectResponse;
@@ -17,9 +18,15 @@ use Illuminate\Http\Request;
 
 class MeterController extends Controller
 {
+    // Only what someone at the house needs to find the meter and reach the resident.
+    private const CONTACT_FIELDS = ['resident:id,name,phone', 'account:id,name,account_number,status'];
+
     public function index(Request $request)
     {
-        $query = Meter::with(['resident', 'account', 'readings' => function ($q) {
+        // Meter readers may look up meters, though the web meter pages need manage-bills.
+        $this->authorize('viewAny', MeterReading::class);
+
+        $query = Meter::with([...self::CONTACT_FIELDS, 'readings' => function ($q) {
             $q->orderBy('reading_date', 'desc')->limit(1);
         }]);
 
@@ -43,9 +50,10 @@ class MeterController extends Controller
 
     public function show(Meter $meter): JsonResponse
     {
+        $this->authorize('viewAny', MeterReading::class);
+
         $meter->load([
-            'resident',
-            'account',
+            ...self::CONTACT_FIELDS,
             'readings' => function ($q) {
                 $q->orderBy('reading_date', 'desc')->limit(10);
             }

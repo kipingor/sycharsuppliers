@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureMobileStaff;
 use App\Models\User;
 use App\Models\Resident;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,12 @@ class AuthController extends Controller
                     'email' => ['The provided credentials do not match our records.']
                 ]
             ], 422);
+        }
+
+        if (!$user->hasAnyRole(EnsureMobileStaff::ROLES)) {
+            return response()->json([
+                'message' => 'Your account has no staff role yet. Ask an administrator to assign one.',
+            ], 403);
         }
 
         $deviceName = $validated['device_name'] ?? 'sychar-mobile-app';

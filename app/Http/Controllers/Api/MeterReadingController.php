@@ -22,6 +22,8 @@ class MeterReadingController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', MeterReading::class);
+
         $query = MeterReading::with(['meter.account', 'reader']);
 
         // Apply filters
@@ -59,6 +61,8 @@ class MeterReadingController extends Controller
      */
     public function show(MeterReading $meterReading): JsonResponse
     {
+        $this->authorize('viewAny', MeterReading::class);
+
         $meterReading->load(['meter.account', 'reader']);
 
         return response()->json([
@@ -97,10 +101,17 @@ class MeterReadingController extends Controller
             'readings' => 'required|array|min:1',
             'readings.*.meter_id' => 'required|integer|exists:meters,id',
             'readings.*.reading_value' => 'required|numeric|min:0',
-            'readings.*.reading_date' => 'required|date',
-            'readings.*.reading_type' => 'nullable|in:actual,estimated,correction',
+            'readings.*.reading_date' => 'required|date|before_or_equal:today',
+            'readings.*.reading_type' => 'nullable|in:actual,estimated',
             'readings.*.notes' => 'nullable|string|max:500',
         ]);
+
+        // Same rule as the single-reading form: only billing staff may estimate.
+        abort_if(
+            collect($validated['readings'])->contains('reading_type', 'estimated')
+                && !$request->user()->can('createEstimated', MeterReading::class),
+            403
+        );
 
         try {
             $userId = $request->user()?->id;
@@ -186,6 +197,8 @@ class MeterReadingController extends Controller
      */
     public function getLastReading(Meter $meter): JsonResponse
     {
+        $this->authorize('viewAny', MeterReading::class);
+
         $lastReading = MeterReading::where('meter_id', $meter->id)
             ->with('reader')
             ->orderBy('reading_date', 'desc')
@@ -208,6 +221,8 @@ class MeterReadingController extends Controller
      */
     public function forMeter(Request $request, Meter $meter): JsonResponse
     {
+        $this->authorize('viewAny', MeterReading::class);
+
         $readings = $meter->readings()
             ->with('reader')
             ->latest('reading_date')
@@ -236,6 +251,8 @@ class MeterReadingController extends Controller
      */
     public function getConsumptionStats(Request $request, Meter $meter): JsonResponse
     {
+        $this->authorize('viewAny', MeterReading::class);
+
         $period = $request->input('period', 'month'); // day, week, month, year
 
         $startDate = match($period) {

@@ -12,7 +12,6 @@ use App\Http\Controllers\Api\CustomerMobileController;
 use App\Http\Controllers\Api\MpesaCallbackController;
 use App\Http\Controllers\ResendWebhookController;
 use App\Models\Meter;
-use App\Models\MeterReading;
 use App\Models\Billing;
 use App\Models\Payment;
 use App\Models\Resident;
@@ -59,26 +58,27 @@ Route::middleware(['auth:sanctum', 'mobile.staff'])->prefix('v1')->group(functio
     });
 
     // Dashboard Overview
-    Route::get('/dashboard/summary', function () {
+    Route::get('/dashboard/summary', function (Request $request) {
+        // Same rule as the web dashboard: money totals need billing or payment access.
+        $canSeeMoney = $request->user()->can('viewAny', Billing::class) || $request->user()->can('viewAny', Payment::class);
         $totalMeters = Meter::count();
         $activeMeters = Meter::where('status', 'active')->count();
         $totalResidents = Resident::count();
         $totalBilled = Billing::whereNotIn('status', ['voided'])->sum('total_amount');
         $totalCollected = Payment::where('status', 'completed')->sum('amount');
         $pendingAmount = max(0, $totalBilled - $totalCollected);
-        $recentReadings = MeterReading::with(['meter.account', 'reader'])->latest('reading_date')->limit(5)->get();
 
         return response()->json([
             'metrics' => [
                 'total_meters' => $totalMeters,
                 'active_meters' => $activeMeters,
                 'total_residents' => $totalResidents,
+            ] + ($canSeeMoney ? [
                 'total_billed' => (float)$totalBilled,
                 'total_collected' => (float)$totalCollected,
                 'outstanding_balance' => (float)$pendingAmount,
                 'collection_rate' => $totalBilled > 0 ? round(($totalCollected / $totalBilled) * 100, 1) : 0,
-            ],
-            'recent_readings' => $recentReadings,
+            ] : []),
         ]);
     })->name('api.dashboard.summary');
 

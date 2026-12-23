@@ -240,6 +240,15 @@ class MeterReadingService
 
         DB::transaction(function () use ($readingsData, $context, &$created, &$failed) {
             foreach ($readingsData as $index => $data) {
+                // A phone that lost signal before our reply resends readings we already saved.
+                $alreadySaved = MeterReading::where('meter_id', $data['meter_id'] ?? null)
+                    ->whereDate('reading_date', $data['reading_date'] ?? null)
+                    ->first();
+                if ($alreadySaved && round($alreadySaved->reading, 2) === round((float) ($data['reading_value'] ?? 0), 2)) {
+                    $created->push($alreadySaved);
+                    continue;
+                }
+
                 try {
                     $reading = $this->createReading($data);
                     $created->push($reading);
